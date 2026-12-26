@@ -37,6 +37,9 @@
 <footer><p><b>Binary Analysis — Interactive Field Hub.</b> Original educational material on Linux binary analysis, instrumentation & disassembly. Not a reproduction of any book. Analyze only code you are authorized to. Free to fork & host.</p></footer>
 
 <script>
+/* define T() before SITE is built — core.js also sets window.T, but this
+   runs first so the body strings can use it without a ReferenceError */
+function T(word,label){return '<span class="term" data-term="'+word.toLowerCase()+'">'+(label||word)+'</span>';}
 window.SITE = {
  brandIcon:"🧬", brandTitle:"Binary Analysis Hub", brandSub:"dissecting Linux binaries",
  heroTags:[{t:"Interactive",k:"g"},{t:"Beginner → Pro",k:"b"},{t:"RE & instrumentation"}],

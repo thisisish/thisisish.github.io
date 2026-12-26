@@ -37,6 +37,9 @@
 <footer><p><b>Hardware Hacking — Interactive Field Hub.</b> Original educational material on embedded hardware attacks (side-channel & fault injection). Not a reproduction of any book. For authorized research on devices you own. Free to fork & host.</p></footer>
 
 <script>
+/* define T() before SITE is built — core.js also sets window.T, but this
+   runs first so the body strings can use it without a ReferenceError */
+function T(word,label){return '<span class="term" data-term="'+word.toLowerCase()+'">'+(label||word)+'</span>';}
 window.SITE = {
  brandIcon:"🔬", brandTitle:"Hardware Hacking Hub", brandSub:"breaking embedded with physics",
  heroTags:[{t:"Interactive",k:"g"},{t:"Intermediate → Pro",k:"b"},{t:"Lab equipment required"}],

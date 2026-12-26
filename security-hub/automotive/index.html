@@ -37,6 +37,9 @@
 <footer><p><b>Car Hacking — Interactive Field Hub.</b> Original educational material on automotive security. Not a reproduction of any book. For authorized testing on vehicles/benches you own or are permitted to assess — live-vehicle work can be dangerous. Free to fork & host.</p></footer>
 
 <script>
+/* define T() before SITE is built — core.js also sets window.T, but this
+   runs first so the body strings can use it without a ReferenceError */
+function T(word,label){return '<span class="term" data-term="'+word.toLowerCase()+'">'+(label||word)+'</span>';}
 window.SITE = {
  brandIcon:"🚗", brandTitle:"Car Hacking Hub", brandSub:"automotive security field guide",
  heroTags:[{t:"Interactive",k:"g"},{t:"Beginner → Pro",k:"b"},{t:"Bench & authorized only"}],
