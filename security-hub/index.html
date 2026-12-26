@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Security Knowledge Hub — Interactive Field Guides</title>
+<meta name="description" content="Interactive, animated field guides for hardware, embedded, binary and automotive security. Original educational material for beginners and professionals.">
+<link rel="stylesheet" href="assets/core.css">
+<style>
+  .lfoot{max-width:1200px;margin:0 auto;padding:10px 28px 60px;color:var(--muted);font-size:13px}
+  .about{max-width:860px;margin:40px auto 0;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 24px}
+  .about h3{margin-top:0;color:var(--accent)}
+  .ribbon{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+</style>
+</head>
+<body>
+<canvas id="heroCanvas" style="position:fixed;inset:0;width:100%;height:100%;opacity:.25;z-index:0"></canvas>
+<a href="../index.html" style="position:fixed;left:16px;top:16px;z-index:60;background:#121a24;border:1px solid #223144;color:#93a1b0;border-radius:8px;padding:7px 12px;font:13px system-ui;text-decoration:none">← back to portfolio</a>
+<div class="landing" style="position:relative;z-index:1">
+  <div class="lhero">
+    <div class="ribbon">
+      <span class="pill g">Interactive</span><span class="pill b">Beginner → Professional</span><span class="pill">Original material · free to fork</span>
+    </div>
+    <h1>The <span class="hl">Security Knowledge</span> Hub</h1>
+    <p>Four interactive field guides that teach offensive security by letting you <b>play with the concepts</b> — animate the protocols, glitch the chip, smash the stack, flood the bus. Built for people learning from scratch and professionals brushing up fast.</p>
+  </div>
+
+  <div class="tracks">
+    <a class="track" href="iot/index.html">
+      <span class="go">→</span><div class="ic">🛰️</div>
+      <h3>IoT Security</h3>
+      <div class="bk">embedded & connected device pentesting</div>
+      <p>Teardown to cloud: UART, JTAG, SPI/I²C, firmware RE, BLE, Zigbee, MQTT. Eight live protocol labs.</p>
+      <div class="chips"><span class="badge g">UART</span><span class="badge g">JTAG</span><span class="badge g">firmware</span><span class="badge g">BLE</span><span class="badge g">MQTT</span></div>
+    </a>
+    <a class="track" href="hardware/index.html">
+      <span class="go">→</span><div class="ic">🔬</div>
+      <h3>Hardware Hacking</h3>
+      <div class="bk">breaking embedded security with physics</div>
+      <p>When crypto is solid, attack the silicon: power side-channel (DPA/CPA) and fault injection (voltage/clock/EM glitching).</p>
+      <div class="chips"><span class="badge b">DPA/CPA</span><span class="badge b">glitching</span><span class="badge b">EMFI</span><span class="badge b">RDP bypass</span></div>
+    </a>
+    <a class="track" href="binary/index.html">
+      <span class="go">→</span><div class="ic">🧬</div>
+      <h3>Binary Analysis</h3>
+      <div class="bk">dissecting Linux binaries</div>
+      <p>ELF internals, linear vs recursive disassembly, DBI, taint, symbolic execution, and a live stack-overflow → control hijack.</p>
+      <div class="chips"><span class="badge w">ELF</span><span class="badge w">disasm</span><span class="badge w">symbolic exec</span><span class="badge w">ROP</span></div>
+    </a>
+    <a class="track" href="automotive/index.html">
+      <span class="go">→</span><div class="ic">🚗</div>
+      <h3>Car Hacking</h3>
+      <div class="bk">automotive & CAN bus security</div>
+      <p>Speak CAN: animated frames, arbitration races, OBD-II PIDs, UDS SecurityAccess, replay & injection.</p>
+      <div class="chips"><span class="badge d">CAN</span><span class="badge d">OBD-II</span><span class="badge d">UDS</span><span class="badge d">injection</span></div>
+    </a>
+  </div>
+
+  <div class="about reveal">
+    <h3>About this hub</h3>
+    <p>These guides are <b>original educational material</b> — concepts, methodology, diagrams and interactive animations written from scratch to cover each domain. They are informed by the landscape of well-known references in each field but reproduce no book's text, figures, or structure. Everything is yours to fork, host and extend.</p>
+    <p style="color:var(--muted);font-size:13.5px;margin-top:10px">⚠️ For authorized security research, education, and proof-of-concept development only. Respect radio regulations, vehicle safety, and your Rules of Engagement. Test only what you own or are permitted to assess.</p>
+  </div>
+
+  <div class="lfoot">Security Knowledge Hub · four interactive tracks · built as a static site for GitHub Pages.</div>
+</div>
+<script src="assets/core.js"></script>
+</body>
+</html>

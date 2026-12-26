@@ -301,13 +301,55 @@
       </div>
     </section>
 
+    <!-- ===================== FIELD GUIDES ===================== -->
+    <section id="guides" class="py-24 px-5 border-t border-line/60">
+      <div class="mx-auto max-w-6xl">
+        <div class="reveal mb-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+          <div>
+            <p class="text-term text-[13px] mb-2">// 03 &mdash; ./field_guides</p>
+            <h2 class="font-display font-bold text-4xl sm:text-5xl text-soft">./learn --interactive</h2>
+            <p class="mt-3 text-mute text-[14px] max-w-2xl">Interactive, animated field guides &mdash; play with the protocols, glitch the chip, smash the stack, flood the bus. Built for beginners learning and pros refreshing fast.</p>
+          </div>
+          <a href="security-hub/index.html" class="inline-flex items-center gap-2 text-[13px] text-mute hover:text-term transition whitespace-nowrap">
+            <i data-lucide="external-link" class="h-4 w-4"></i> open the hub
+          </a>
+        </div>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <a href="security-hub/iot/index.html" class="reveal group border border-line bg-panel/50 p-5 hover:border-term/60 hover:bg-panel transition">
+            <div class="text-2xl mb-3">&#128760;</div>
+            <h3 class="font-display font-bold text-lg text-soft group-hover:text-term transition">IoT Security</h3>
+            <p class="mt-1 text-[13px] text-mute leading-relaxed">UART, JTAG, firmware RE, BLE, MQTT &mdash; 8 live protocol labs.</p>
+            <span class="mt-3 inline-flex items-center gap-1 text-[12px] text-term">enter <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i></span>
+          </a>
+          <a href="security-hub/hardware/index.html" class="reveal group border border-line bg-panel/50 p-5 hover:border-term/60 hover:bg-panel transition">
+            <div class="text-2xl mb-3">&#128300;</div>
+            <h3 class="font-display font-bold text-lg text-soft group-hover:text-term transition">Hardware Hacking</h3>
+            <p class="mt-1 text-[13px] text-mute leading-relaxed">Power side-channel (DPA/CPA) &amp; fault injection / glitching.</p>
+            <span class="mt-3 inline-flex items-center gap-1 text-[12px] text-term">enter <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i></span>
+          </a>
+          <a href="security-hub/binary/index.html" class="reveal group border border-line bg-panel/50 p-5 hover:border-term/60 hover:bg-panel transition">
+            <div class="text-2xl mb-3">&#129516;</div>
+            <h3 class="font-display font-bold text-lg text-soft group-hover:text-term transition">Binary Analysis</h3>
+            <p class="mt-1 text-[13px] text-mute leading-relaxed">ELF, disassembly, symbolic exec, stack smash &rarr; ROP.</p>
+            <span class="mt-3 inline-flex items-center gap-1 text-[12px] text-term">enter <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i></span>
+          </a>
+          <a href="security-hub/automotive/index.html" class="reveal group border border-line bg-panel/50 p-5 hover:border-term/60 hover:bg-panel transition">
+            <div class="text-2xl mb-3">&#128663;</div>
+            <h3 class="font-display font-bold text-lg text-soft group-hover:text-term transition">Car Hacking</h3>
+            <p class="mt-1 text-[13px] text-mute leading-relaxed">CAN bus, OBD-II, UDS SecurityAccess, replay &amp; injection.</p>
+            <span class="mt-3 inline-flex items-center gap-1 text-[12px] text-term">enter <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i></span>
+          </a>
+        </div>
+      </div>
+    </section>
+
     <!-- ===================== LIVE STATS ===================== -->
     <section id="stats" class="py-24 px-5 border-t border-line/60 relative">
       <div class="absolute inset-0 grid-floor opacity-40 pointer-events-none"></div>
       <div class="mx-auto max-w-6xl relative">
         <div class="reveal mb-10 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
           <div>
-            <p class="text-term text-[13px] mb-2">// 03 &mdash; ./metrics</p>
+            <p class="text-term text-[13px] mb-2">// 04 &mdash; ./metrics</p>
             <h2 class="font-display font-bold text-4xl sm:text-5xl text-soft">live_stats --watch</h2>
           </div>
           <div class="flex items-center gap-2 text-[11px] text-mute border border-line px-3 py-1.5">
@@ -326,7 +368,7 @@
       <div class="mx-auto max-w-6xl">
         <div class="reveal mb-10 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
           <div>
-            <p class="text-term text-[13px] mb-2">// 04 &mdash; ./arsenal</p>
+            <p class="text-term text-[13px] mb-2">// 05 &mdash; ./arsenal</p>
             <h2 class="font-display font-bold text-4xl sm:text-5xl text-soft">ls -la ~/tools</h2>
           </div>
           <a id="gh-profile" href="#" target="_blank" rel="noopener" class="inline-flex items-center gap-2 text-[13px] text-mute hover:text-term transition">
@@ -478,6 +520,7 @@
     { id: 'whoami', label: 'whoami' },
     { id: 'about',  label: 'about' },
     { id: 'blogs',  label: 'research' },
+    { id: 'guides', label: 'field_guides' },
     { id: 'stats',  label: 'stats' },
     { id: 'tools',  label: 'tools' },
   ];
@@ -510,6 +553,7 @@
     const cta = $('#hero-cta');
     cta.append(
       linkBtn('./research --open', '#blogs', 'term', 'file-search'),
+      linkBtn('./field_guides', '#guides', 'ghost', 'book-open'),
       linkBtn('cat contact.txt', 'mailto:' + PROFILE_DATA.contactEmail, 'ghost', 'mail'),
     );
 

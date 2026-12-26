@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IoT Security Testing — Interactive Field Hub</title>
+<meta name="description" content="Interactive, animated learning hub for IoT & embedded penetration testing: play with UART, SPI, I2C, JTAG, BLE, secure boot and MQTT protocol animations. For beginners and professionals.">
+<style>
+  :root{
+    --bg:#0a0e13; --bg2:#0d131b; --panel:#121a24; --panel2:#17212e;
+    --ink:#e8eef4; --muted:#93a1b0; --line:#223144;
+    --accent:#4fe0bd; --accent2:#5aa0ff; --warn:#ffbe5c; --danger:#ff6f6f; --violet:#c08fd6; --pink:#ff86c8;
+    --mono:ui-monospace,'JetBrains Mono','SFMono-Regular',Menlo,Consolas,monospace;
+    --sans:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6;font-size:16px;overflow-x:hidden}
+  a{color:var(--accent2);text-decoration:none}a:hover{text-decoration:underline}
+  code,kbd{font-family:var(--mono);font-size:.88em}
+  ::selection{background:rgba(79,224,189,.3)}
+  .wrap{display:grid;grid-template-columns:270px 1fr;max-width:1540px;margin:0 auto}
+  /* ---- sidebar ---- */
+  aside{position:sticky;top:0;height:100vh;overflow-y:auto;background:linear-gradient(180deg,#0c121a,#0a0e13);border-right:1px solid var(--line);padding:20px 14px 60px;z-index:30}
+  .brand{display:flex;gap:10px;align-items:center;padding:4px 6px 14px;border-bottom:1px solid var(--line);margin-bottom:10px}
+  .brand b{font-size:14.5px}.brand span{font-size:10.5px;color:var(--muted);display:block}
+  .search{width:100%;background:#0a0f16;border:1px solid var(--line);border-radius:9px;color:var(--ink);padding:9px 11px;font-size:13px;margin:8px 0 10px}
+  .search:focus{outline:none;border-color:var(--accent)}
+  nav .grp{font-size:10px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);margin:14px 8px 5px;display:flex;align-items:center;gap:6px}
+  nav .grp .ln{flex:1;height:1px;background:var(--line)}
+  nav a{display:flex;gap:8px;align-items:center;color:var(--muted);padding:6px 10px;border-radius:7px;font-size:13px;border-left:2px solid transparent}
+  nav a:hover{background:var(--panel);color:var(--ink);text-decoration:none}
+  nav a.active{color:var(--accent);border-left-color:var(--accent);background:var(--panel)}
+  nav a .d{width:6px;height:6px;border-radius:50%;flex:0 0 auto}
+  .d.beg{background:var(--accent)}.d.int{background:var(--warn)}.d.adv{background:var(--danger)}
+  /* ---- main ---- */
+  main{padding:30px 44px 120px;min-width:0}
+  @media(max-width:1000px){.wrap{grid-template-columns:1fr}aside{display:none}main{padding:18px}}
+  .topbar{display:none}
+  @media(max-width:1000px){.topbar{display:flex;gap:10px;align-items:center;position:sticky;top:0;z-index:40;background:#0c121a;border-bottom:1px solid var(--line);padding:10px 14px}.topbar b{font-size:14px}.topbar .search{margin:0;flex:1}}
+  /* ---- hero ---- */
+  .hero{position:relative;border:1px solid var(--line);border-radius:20px;padding:40px 36px 34px;overflow:hidden;background:linear-gradient(135deg,#101a24,#0b1017)}
+  .hero canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.5}
+  .hero .inner{position:relative;z-index:2}
+  .hero h1{font-size:38px;margin:6px 0 10px;letter-spacing:-.8px;line-height:1.05}
+  .hero h1 .hl{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{color:var(--muted);max-width:720px;font-size:16px}
+  .tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+  .pill{font-size:11.5px;padding:4px 11px;border-radius:999px;border:1px solid var(--line);background:#0b1118;color:var(--muted)}
+  .pill.g{color:var(--accent);border-color:rgba(79,224,189,.4)}
+  .pill.b{color:var(--accent2);border-color:rgba(90,160,255,.4)}
+  .quickstats{display:flex;gap:26px;margin-top:22px;flex-wrap:wrap}
+  .quickstats div{font-size:12px;color:var(--muted)}
+  .quickstats b{display:block;font-size:24px;color:var(--ink);font-family:var(--mono)}
+  /* reveal */
+  .reveal{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}
+  .reveal.in{opacity:1;transform:none}
+  /* sections */
+  section{padding:46px 0 8px;border-bottom:1px solid var(--line);scroll-margin-top:20px}
+  .areahead{display:flex;align-items:center;gap:14px;margin:30px 0 2px}
+  .areahead .big{font-family:var(--mono);font-size:13px;color:var(--accent);border:1px solid rgba(79,224,189,.4);border-radius:9px;padding:4px 10px}
+  .areahead h2{font-size:15px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin:0}
+  section>h3{font-size:25px;margin:6px 0 2px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .mtag{font-family:var(--mono);font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:2px 7px}
+  .lvl{display:inline-flex;gap:3px;align-items:center;font-size:11px;color:var(--muted)}
+  .lvl i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+  .lvl.beg i:nth-child(1){background:var(--accent)}
+  .lvl.int i:nth-child(1),.lvl.int i:nth-child(2){background:var(--warn)}
+  .lvl.adv i{background:var(--danger)}
+  .lead{color:var(--muted);font-size:15.5px;max-width:880px}
+  h4{font-size:14px;margin:20px 0 4px;color:var(--accent);text-transform:uppercase;letter-spacing:.6px}
+  h4.plain{color:var(--ink);text-transform:none;letter-spacing:0;font-size:17px}
+  p{margin:8px 0}ul,ol{padding-left:22px}li{margin:4px 0}
+  .grid{display:grid;gap:16px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
+  @media(max-width:1100px){.g3{grid-template-columns:1fr 1fr}}
+  @media(max-width:760px){.g2,.g3{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:17px}
+  .card h4{margin-top:0}
+  .card.accent{border-color:rgba(79,224,189,.35)}.card.blue{border-color:rgba(90,160,255,.3)}
+  .badge{display:inline-block;font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:6px;background:#0b1118;border:1px solid var(--line);color:var(--muted);margin:0 4px 5px 0}
+  .badge.g{color:var(--accent);border-color:rgba(79,224,189,.35)}
+  .badge.b{color:var(--accent2);border-color:rgba(90,160,255,.35)}
+  .badge.w{color:var(--warn);border-color:rgba(255,190,92,.35)}
+  .badge.d{color:var(--danger);border-color:rgba(255,111,111,.35)}
+  .note{border-left:3px solid var(--accent2);background:#0e1620;padding:12px 15px;border-radius:0 10px 10px 0;margin:14px 0;font-size:14.5px}
+  .note.warn{border-color:var(--warn);background:#1a150b}
+  .note.danger{border-color:var(--danger);background:#1b1011}
+  .note.opsec{border-color:var(--violet);background:#15101b}
+  .note b{color:#fff}
+  pre{background:#070b10;border:1px solid var(--line);border-radius:10px;padding:13px 15px;overflow-x:auto;font-family:var(--mono);font-size:12.5px;color:#cdd9e5}
+  pre .c{color:#5c6c7c}pre .k{color:var(--accent)}pre .s{color:var(--warn)}pre .f{color:var(--accent2)}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13.5px}
+  th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--accent);font-size:11px;text-transform:uppercase;letter-spacing:.5px;background:#0d141d}
+  tr:hover td{background:#0d141d}td code{color:var(--accent)}
+  /* glossary term */
+  .term{border-bottom:1px dashed var(--accent);cursor:help;color:var(--ink)}
+  .term:hover{color:var(--accent)}
+  #pop{position:fixed;z-index:100;max-width:320px;background:#0e1724;border:1px solid var(--accent);border-radius:11px;padding:14px 15px;box-shadow:0 18px 50px rgba(0,0,0,.6);display:none;font-size:13.5px}
+  #pop h5{margin:0 0 6px;color:var(--accent);font-size:14px}
+  #pop a{font-size:12px;display:inline-block;margin-top:8px}
+  #pop .x{position:absolute;top:8px;right:11px;color:var(--muted);cursor:pointer}
+  /* interactive widget shell */
+  .widget{background:linear-gradient(180deg,#0c131c,#0a0f16);border:1px solid var(--line);border-radius:14px;padding:16px 16px 14px;margin:16px 0}
+  .widget .wtitle{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);margin-bottom:10px;flex-wrap:wrap}
+  .widget .wtitle b{color:var(--ink);font-size:14px}
+  .widget .wtitle .live{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--accent);display:flex;align-items:center;gap:6px}
+  .widget .wtitle .live:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent);animation:blink 1.3s infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+  .btn{background:#13202e;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:7px 13px;font-size:13px;cursor:pointer;font-family:var(--sans);transition:.15s}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.p{background:linear-gradient(90deg,rgba(79,224,189,.2),rgba(90,160,255,.2));border-color:var(--accent)}
+  .btn.d{border-color:rgba(255,111,111,.5);color:var(--danger)}
+  .btn.d:hover{background:rgba(255,111,111,.12)}
+  .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .seg button{background:#0c131c;border:0;color:var(--muted);padding:6px 11px;font-size:12px;cursor:pointer;font-family:var(--mono)}
+  .seg button.on{background:var(--accent);color:#06211b}
+  .readout{font-family:var(--mono);font-size:12.5px;color:var(--muted);margin-top:10px;min-height:18px}
+  .readout b{color:var(--accent)}
+  svg.stage{width:100%;height:auto;display:block;background:#070b10;border:1px solid var(--line);border-radius:10px}
+  .bit{font-family:var(--mono);font-size:13px}
+  /* quiz */
+  .quiz{background:#0c131c;border:1px solid var(--line);border-radius:12px;padding:15px;margin:16px 0}
+  .quiz .q{font-weight:600;margin-bottom:10px}
+  .quiz .opt{display:block;width:100%;text-align:left;background:#0a0f16;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:10px 12px;margin:6px 0;cursor:pointer;font-size:13.5px;transition:.15s}
+  .quiz .opt:hover{border-color:var(--accent2)}
+  .quiz .opt.correct{border-color:var(--accent);background:rgba(79,224,189,.12)}
+  .quiz .opt.wrong{border-color:var(--danger);background:rgba(255,111,111,.1)}
+  .quiz .exp{font-size:13px;color:var(--muted);margin-top:8px;display:none;border-left:2px solid var(--accent);padding-left:10px}
+  .quiz .exp.show{display:block}
+  .revise{background:linear-gradient(180deg,#0e1b16,#0b1510);border:1px solid rgba(79,224,189,.25);border-radius:12px;padding:14px 16px;margin:16px 0}
+  .revise h4{color:var(--accent);margin-top:0}
+  .revise ul{margin:0}
+  .flow{display:flex;flex-wrap:wrap;gap:0;margin:14px 0}
+  .flow .step{flex:1;min-width:130px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 13px;position:relative;margin-right:24px;margin-bottom:12px}
+  .flow .step:after{content:"→";position:absolute;right:-20px;top:50%;transform:translateY(-50%);color:var(--accent);font-size:17px}
+  .flow .step:last-child{margin-right:0}.flow .step:last-child:after{display:none}
+  .flow .step .n{font-family:var(--mono);font-size:10.5px;color:var(--accent)}
+  .flow .step b{display:block;font-size:13.5px;margin:2px 0 3px}.flow .step small{color:var(--muted);font-size:11.5px}
+  .toolrow{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}
+  footer{padding:28px 44px;color:var(--muted);font-size:13px;max-width:1540px;margin:0 auto}
+  .hidden{display:none!important}
+  .nores{color:var(--muted);padding:30px;text-align:center;display:none}
+  /* progress bar */
+  #prog{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2));z-index:60;width:0}
+  .backtop{position:fixed;right:22px;bottom:22px;z-index:50;background:var(--accent);color:#06211b;border:0;border-radius:50%;width:46px;height:46px;font-size:20px;cursor:pointer;display:none;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+</style>
+</head>
+<body>
+<div id="prog"></div>
+<a href="../index.html" style="position:fixed;left:14px;bottom:14px;z-index:60;background:#121a24;border:1px solid #223144;color:#93a1b0;border-radius:8px;padding:7px 12px;font:13px system-ui;text-decoration:none">← Security Hub</a>
+<div class="topbar"><b>🛰️ IoT Hub</b><input class="search" id="searchM" placeholder="Search modules…"></div>
+<div class="wrap">
+<aside>
+  <div class="brand">
+    <svg width="32" height="32" viewBox="0 0 48 48" fill="none"><rect x="6" y="14" width="36" height="22" rx="3" stroke="#4fe0bd" stroke-width="2"/><circle cx="24" cy="25" r="5" stroke="#5aa0ff" stroke-width="2"/><circle cx="24" cy="8" r="2.5" fill="#ffbe5c"/><path d="M24 10.5V14" stroke="#ffbe5c" stroke-width="2"/></svg>
+    <div><b>IoT Security Hub</b><span>interactive field guide</span></div>
+  </div>
+  <input class="search" id="search" placeholder="🔍 Search modules & terms…">
+  <nav id="nav"></nav>
+</aside>
+<main>
+  <div class="hero reveal" id="top">
+    <canvas id="heroCanvas"></canvas>
+    <div class="inner">
+      <div class="tags"><span class="pill g">Interactive</span><span class="pill b">Beginner → Pro</span><span class="pill">Authorized testing only</span></div>
+      <h1>Hack the <span class="hl">Internet of Things</span><br>— and actually understand it.</h1>
+      <p>Don't just read about protocols — <b>play with them</b>. Step a JTAG state machine, watch UART bytes stream, write to a BLE characteristic, glitch a secure-boot chain, and flood an MQTT broker. Every animation is built to give you enough intuition to go research the details yourself.</p>
+      <div class="quickstats">
+        <div><b>19</b>modules</div>
+        <div><b>7</b>learning areas</div>
+        <div><b>8</b>live protocol labs</div>
+        <div><b>∞</b>practice targets</div>
+      </div>
+    </div>
+  </div>
+  <div class="nores" id="nores">No modules match your search. Try "UART", "firmware", "BLE"…</div>
+  <div id="content"></div>
+</main>
+</div>
+<div id="pop"><span class="x" onclick="document.getElementById('pop').style.display='none'">✕</span><div id="popbody"></div></div>
+<button class="backtop" id="backtop" onclick="scrollTo({top:0,behavior:'smooth'})">↑</button>
+<footer>
+  <p><b>IoT Security Testing — Interactive Field Hub.</b> Original educational material covering the IoT/embedded penetration-testing domain. Not a reproduction of any book. Free to fork, host and extend. For authorized security research only — respect radio regulations and your Rules of Engagement.</p>
+</footer>
+
+<script>
+/* ============================================================
+   GLOSSARY (popover data) — mirrors glossary.md canonical terms
+============================================================ */
+const GLOSSARY = {
+  "attack surface":"The sum of all points where an attacker can interact with a system — for IoT: hardware, firmware, radio, network, app and cloud.",
+  "baud":"Serial signalling speed in symbols/second. Both ends must agree (common: 115200). Wrong baud = garbled output.",
+  "ble":"Bluetooth Low Energy — low-power wireless common in consumer IoT. Data is exposed through the GATT model.",
+  "bore":"Break Once, Run Everywhere — one shared/hard-coded secret reused across every unit, so one crack breaks the whole product line.",
+  "bootloader":"Early code that initializes hardware and loads the kernel (e.g. U-Boot). Often interruptible over UART for low-level control.",
+  "chain of trust":"A boot sequence where each stage cryptographically verifies the next, rooted in immutable ROM.",
+  "dpa":"Differential Power Analysis — recovers crypto keys by correlating power-consumption traces with data hypotheses.",
+  "entropy":"A measure of randomness. High, flat entropy in firmware usually means it's encrypted or compressed.",
+  "fault injection":"Actively disturbing a chip (voltage/clock/EM/laser) at a precise instant to corrupt execution — e.g. skip a security check.",
+  "gatt":"BLE's data model: Services → Characteristics (readable/writable values) → identified by UUIDs.",
+  "idor":"Insecure Direct Object Reference — changing an ID grants access to another user's resource. A top cause of 'device → fleet' compromise.",
+  "jtag":"Hardware debug/boundary-scan interface (TCK/TMS/TDI/TDO) giving deep CPU control: halt, read/write memory, dump flash.",
+  "mqtt":"Lightweight publish/subscribe messaging — the common IoT message bus. Weak ACLs expose whole fleets.",
+  "rdp":"Read-out / Code Read Protection — a lock bit that blocks debug reads of internal flash. A frequent fault-injection target.",
+  "rolling code":"Each transmission uses a fresh code, defeating naive replay (unlike static codes, which replay trivially).",
+  "sdr":"Software-Defined Radio — a radio processed in software, letting one device cover many bands and protocols.",
+  "secure boot":"See chain of trust — verified boot so only signed code runs.",
+  "side-channel":"Leaking secrets through physical measurements (power, EM, timing) rather than breaking the algorithm.",
+  "spi":"A 4-wire bus (CLK/MOSI/MISO/CS) — the primary route to read external NOR flash.",
+  "swd":"Serial Wire Debug — ARM's 2-wire debug (SWDIO/SWCLK); same power as JTAG, smaller footprint.",
+  "uart":"Asynchronous serial (TX/RX/GND). The serial console is the highest-value, lowest-effort hardware foothold.",
+  "u-boot":"Das U-Boot — a very common embedded bootloader; its interactive shell gives memory read/write and boot control.",
+  "zigbee":"802.15.4 low-power mesh. Security hinges on network keys exchanged during device joining.",
+  "z-wave":"Sub-GHz mesh protocol; security improved from weak S0 inclusion to ECDH-based S2."
+};
+
+/* ============================================================
+   MODULE CONTENT
+   Each module: id, area, title, difficulty, tags, tools, body(html), widget(fn id), quiz
+============================================================ */
+const AREAS = [
+  {id:1,label:"Foundations"},
+  {id:2,label:"Hardware Interfaces"},
+  {id:3,label:"Advanced Hardware"},
+  {id:4,label:"Firmware"},
+  {id:5,label:"Radio & Wireless"},
+  {id:6,label:"Network & Applications"},
+  {id:7,label:"Defense & Reference"}
+];
+
+/* helper to wrap glossary terms */
+function T(word,label){return '<span class="term" data-term="'+word.toLowerCase()+'">'+(label||word)+'</span>';}
+
+const MODULES = [
+/* ---------- AREA 1 : FOUNDATIONS ---------- */
+{
+ id:"M01",area:1,slug:"iot-attack-surface",title:"The IoT Attack Surface & Ecosystem",diff:"beg",
+ tags:["attack surface","ecosystem","threat","trust boundary"],tools:["—"],
+ body:`
+ <p class="lead"><b>Beginner:</b> An IoT product isn't one thing — it's a chain: the physical device, the radio it talks over, the phone app that controls it, and the cloud behind it. Attackers break the weakest link and climb along the chain.</p>
+ <h4>Technical</h4>
+ <p>Each connection in the chain is a `+T('trust boundary')+` — a point where one component trusts another's identity or output. Most IoT failures are <b>misplaced trust</b>: a device that accepts any firmware, a cloud that believes a device's self-reported identity, an app that trusts a spoofed LAN response.</p>
+ <div class="widget" data-w="ecosystem">
+   <div class="wtitle"><b>Live: the IoT ecosystem</b><span>hover a node to see its attack surface</span><span class="live">interactive</span></div>
+   <div id="eco-stage"></div>
+   <div class="readout" id="eco-read">Hover a node…</div>
+ </div>
+ <h4>Security implications</h4>
+ <ul>
+  <li>A single compromised device often yields the credentials and API shape to attack the <b>cloud</b>.</li>
+  <li>Cloud flaws like `+T('idor')+` can then control <em>every</em> device of that model — the classic "device → fleet" escalation.</li>
+  <li>`+T('bore')+`: one shared key across all units turns one crack into a global compromise.</li>
+ </ul>
+ <h4>Common mistake</h4>
+ <p>Testing only the device and stopping. The highest-impact findings almost always live in the pivot <em>between</em> layers.</p>
+ <div class="note">Remember the four surfaces: <b>Device · Radio · Companion app · Cloud</b>. Map all four before choosing where to attack.</div>`,
+ quiz:{q:"Why is a hard-coded key shared across all units especially dangerous?",opts:[
+   {t:"It slows down the boot process",c:false,e:"Performance isn't the issue."},
+   {t:"Breaking it once compromises the entire product line (BORE)",c:true,e:"Exactly — one extraction scales to every unit ever shipped."},
+   {t:"It makes firmware updates larger",c:false,e:"Unrelated to update size."}]},
+ revise:["IoT = device + radio + app + cloud","Most bugs are misplaced trust across boundaries","Always chase device → fleet impact"]
+},
+{
+ id:"M02",area:1,slug:"methodology",title:"Assessment Methodology & Threat Modeling",diff:"beg",
+ tags:["methodology","stride","threat model","rules of engagement"],tools:["drawing","notes"],
+ body:`
+ <p class="lead"><b>Beginner:</b> Before touching hardware, make a plan: what are you protecting, who might attack it, and from where? A model keeps you from randomly poking and missing the real risks.</p>
+ <h4>The assessment loop</h4>
+ <div class="flow">
+  <div class="step"><span class="n">01</span><b>Passive recon</b><small>FCC ID, datasheets, firmware</small></div>
+  <div class="step"><span class="n">02</span><b>Threat model</b><small>assets, boundaries, attackers</small></div>
+  <div class="step"><span class="n">03</span><b>Surface mapping</b><small>ports, radios, chips</small></div>
+  <div class="step"><span class="n">04</span><b>Exploit</b><small>debug, firmware, protocol</small></div>
+  <div class="step"><span class="n">05</span><b>Pivot</b><small>device→app→cloud</small></div>
+  <div class="step"><span class="n">06</span><b>Report</b><small>impact + fix</small></div>
+ </div>
+ <h4>STRIDE for embedded</h4>
+ <table><tr><th>Threat</th><th>IoT flavor</th></tr>
+ <tr><td>Spoofing</td><td>cloned device identity, rogue gateway</td></tr>
+ <tr><td>Tampering</td><td>flash rewrite, glitch, OTA abuse</td></tr>
+ <tr><td>Repudiation</td><td>no secure logging on a constrained MCU</td></tr>
+ <tr><td>Information disclosure</td><td>plaintext flash, debug UART, radio sniff</td></tr>
+ <tr><td>Denial of service</td><td>jam the radio, crash the parser</td></tr>
+ <tr><td>Elevation of privilege</td><td>debug port → root, bootloader → ROM</td></tr></table>
+ <div class="note opsec"><b>Rules of Engagement first.</b> Hardware work is destructive and radio TX is regulated. Agree scope, device damage allowance, and reboot windows <em>before</em> you start.</div>`,
+ quiz:{q:"In STRIDE, a debug UART that prints keys in cleartext is primarily which threat?",opts:[
+   {t:"Information disclosure",c:true,e:"Correct — secrets leaking to an observer."},
+   {t:"Denial of service",c:false,e:"No availability impact here."},
+   {t:"Repudiation",c:false,e:"That's about deniability of actions."}]},
+ revise:["Recon → model → map → exploit → pivot → report","STRIDE adapts cleanly to embedded","Lock RoE before any destructive step"]
+},
+{
+ id:"M03",area:1,slug:"recon",title:"Reconnaissance & Enumeration",diff:"beg",
+ tags:["recon","fcc id","shodan","datasheet","osint"],tools:["fccid.io","Shodan","Censys","datasheets"],
+ body:`
+ <p class="lead"><b>Beginner:</b> Half of hardware hacking is reading other people's homework — regulatory filings, datasheets, and firmware the vendor already published.</p>
+ <div class="g3 grid">
+  <div class="card"><h4 class="plain">FCC ID</h4><p>The FCC ID on the label unlocks internal/external photos, test reports, and radio bands.</p><span class="badge">fccid.io</span></div>
+  <div class="card"><h4 class="plain">Vendor & FOSS</h4><p>Firmware downloads, GPL source drops, SoC/flash datasheets with voltages and debug pins.</p><span class="badge">GPL source</span><span class="badge">datasheet</span></div>
+  <div class="card"><h4 class="plain">Internet-wide</h4><p>Shodan/Censys show exposed instances of the same device class and known-vuln versions.</p><span class="badge">Shodan</span></div>
+ </div>
+ <div class="note"><b>Identify the silicon first.</b> Read every chip marking under magnification: the main SoC/MCU, the flash (often an 8-pin SOIC, 25-series = `+T('spi')+` NOR), the PMIC, radio modules. The datasheet is your map before you meter a single pin.</div>`,
+ quiz:{q:"What does an FCC ID most directly get you early on?",opts:[
+   {t:"The device's root password",c:false,e:"Not directly — though internal photos may hint at headers."},
+   {t:"Internal photos, radio bands and test reports",c:true,e:"Right — a goldmine of internal detail."},
+   {t:"A decrypted firmware image",c:false,e:"No; that comes later."}]},
+ revise:["FCC ID → internal photos + bands","Grab vendor firmware & GPL source","Datasheet the main chips before probing"]
+},
+
+/* ---------- AREA 2 : HARDWARE INTERFACES ---------- */
+{
+ id:"M04",area:2,slug:"teardown",title:"PCB Teardown & Interface Identification",diff:"beg",
+ tags:["teardown","pcb","multimeter","header","pinout"],tools:["multimeter","magnifier","logic analyzer"],
+ body:`
+ <p class="lead"><b>Beginner:</b> Open the case and hunt for the debug and memory interfaces the vendor left behind — rows of holes, little 8-pin chips, and labelled test points.</p>
+ <h4>What you're hunting</h4>
+ <table><tr><th>Clue on the board</th><th>Likely interface</th><th>Why it matters</th></tr>
+ <tr><td>3–6 unpopulated holes near the SoC</td><td>`+T('uart')+` / `+T('jtag')+`</td><td>console / root / bootloader</td></tr>
+ <tr><td>8-pin SOIC, 25xx marking</td><td>`+T('spi')+` NOR flash</td><td>dump/rewrite firmware</td></tr>
+ <tr><td>8-pin, 24xx marking</td><td>I²C EEPROM</td><td>config, keys, calibration</td></tr>
+ <tr><td>Fine 2×5 / 2×4 pads</td><td>ARM `+T('swd')+`</td><td>halt core, dump flash</td></tr></table>
+ <div class="widget" data-w="meter">
+   <div class="wtitle"><b>Live: the multimeter dance</b><span>find GND → VCC → TX → RX on an unknown 4-pin header</span><span class="live">interactive</span></div>
+   <div id="meter-stage"></div>
+   <div class="ctl"><button class="btn p" id="meter-btn">Probe next pin ▶</button><button class="btn" id="meter-reset">Reset</button></div>
+   <div class="readout" id="meter-read">Click “Probe next pin” to start metering…</div>
+ </div>
+ <div class="note warn"><b>Voltage discipline.</b> Match logic levels (usually 3.3V). On a self-powered target, connect <b>GND only</b> — never drive VCC.</div>`,
+ quiz:{q:"On a self-powered target, which adapter pin should you normally leave disconnected?",opts:[
+   {t:"GND",c:false,e:"GND must be shared as a common reference."},
+   {t:"VCC",c:true,e:"Correct — don't back-feed power into a self-powered board."},
+   {t:"TX",c:false,e:"TX carries data; you need it."}]},
+ revise:["Holes near SoC = UART/JTAG","8-pin SOIC 25xx = SPI flash","Meter order: GND, VCC, TX, RX","Share GND only on self-powered targets"]
+},
+{
+ id:"M05",area:2,slug:"uart",title:"UART Serial Console",diff:"beg",
+ tags:["uart","serial","console","bootloader","baud","root"],tools:["picocom","screen","USB-TTL 3.3V","baudrate.py"],
+ body:`
+ <p class="lead"><b>Beginner:</b> `+T('uart')+` is a two-wire conversation (TX/RX) between chips. Tap it and you often land in the device's text console — sometimes a full root shell, no password.</p>
+ <h4>Watch a byte travel the wire</h4>
+ <div class="widget" data-w="uart">
+   <div class="wtitle"><b>Live: UART frame</b><span>1 start bit · 8 data bits (LSB first) · 1 stop bit</span><span class="live">animated</span></div>
+   <svg class="stage" id="uart-stage" viewBox="0 0 760 150"></svg>
+   <div class="ctl">
+     <button class="btn p" id="uart-play">▶ Send “H”</button>
+     <div class="seg" id="uart-baud">
+       <button data-b="9600">9600</button><button data-b="57600">57600</button><button class="on" data-b="115200">115200</button>
+     </div>
+     <span style="color:var(--muted);font-size:12px">baud = bits/sec → animation speed</span>
+   </div>
+   <div class="readout" id="uart-read">Idle. The line rests HIGH; a START bit (LOW) wakes the receiver.</div>
+ </div>
+ <h4>Escalation once you have a console</h4>
+ <table><tr><th>You see…</th><th>Do…</th></tr>
+ <tr><td>Root shell, no auth</td><td>enumerate, dump <code>/etc</code>, pull keys — done</td></tr>
+ <tr><td>Login prompt</td><td>default creds, or interrupt the `+T('bootloader')+` and inject <code>init=/bin/sh</code></td></tr>
+ <tr><td>`+T('u-boot','U-Boot')+` countdown</td><td>interrupt → <code>printenv</code>, set <code>bootargs</code>, <code>md</code> memory dump</td></tr></table>
+ <pre><span class="f">picocom</span> -b <span class="s">115200</span> /dev/ttyUSB0   <span class="c"># connect</span>
+<span class="f">python3</span> baudrate.py /dev/ttyUSB0  <span class="c"># unknown baud? hunt it</span></pre>
+ <div class="note opsec"><b>OpSec.</b> Soldering leaves marks and a bootloader interrupt forces a reboot a fleet backend will notice. Plan the reboot into your RoE.</div>`,
+ quiz:{q:"Your UART output is steady garbage characters. Most likely cause?",opts:[
+   {t:"Wrong baud rate",c:true,e:"Right — mismatched baud is the classic cause of garbled serial."},
+   {t:"The device is encrypted",c:false,e:"Encryption wouldn't produce rhythmic garbage on a console."},
+   {t:"TX and GND are swapped",c:false,e:"That usually yields nothing, not rhythmic garbage."}]},
+ revise:["TX↔RX crossover, GND shared","Try 115200 then 57600","Interrupt U-Boot for instant low-level control","Reboots are noisy — plan them"]
+},
+{
+ id:"M06",area:2,slug:"jtag-swd",title:"JTAG & SWD Debug",diff:"int",
+ tags:["jtag","swd","openocd","tap","boundary scan","rdp"],tools:["OpenOCD","J-Link","ST-Link","JTAGulator"],
+ body:`
+ <p class="lead"><b>Beginner:</b> Where UART talks to software, `+T('jtag')+`/`+T('swd')+` talks to the silicon. You can halt the CPU, read/write memory and RAM, and dump flash — the deepest non-destructive access.</p>
+ <h4>Step the JTAG TAP state machine</h4>
+ <p>JTAG is driven by a 16-state finite state machine clocked by TCK; each TCK edge you choose TMS=0 or TMS=1 to move. Understanding this FSM is what separates copy-pasting OpenOCD configs from knowing what's happening.</p>
+ <div class="widget" data-w="tap">
+   <div class="wtitle"><b>Live: TAP finite state machine</b><span>click TMS=0 / TMS=1 to clock through states</span><span class="live">interactive</span></div>
+   <svg class="stage" id="tap-stage" viewBox="0 0 760 300"></svg>
+   <div class="ctl"><button class="btn p" id="tap-0">Clock TMS = 0</button><button class="btn p" id="tap-1">Clock TMS = 1</button><button class="btn" id="tap-reset">Reset (5×TMS=1)</button></div>
+   <div class="readout" id="tap-read">State: <b>Test-Logic-Reset</b> — the safe known state after 5 clocks of TMS=1.</div>
+ </div>
+ <pre><span class="f">openocd</span> -f interface/<span class="s">jlink.cfg</span> -f target/<span class="s">stm32f1x.cfg</span>
+<span class="c"># telnet :4444</span>
+<span class="k">halt</span>
+<span class="k">flash</span> read_bank 0 fw.bin 0 0x10000</pre>
+ <div class="note danger"><b>`+T('rdp','Read-out protection (RDP/CRP)')+`.</b> A lock bit can block debug reads of flash. Sometimes RAM is still reachable — run a loader from RAM to exfil flash. A locked RDP is often what `+T('fault injection')+` is used to defeat (see M08).</div>`,
+ quiz:{q:"How do you force the TAP into a known state regardless of where it is?",opts:[
+   {t:"Clock TMS=1 five times",c:true,e:"Correct — 5× TMS=1 always lands in Test-Logic-Reset."},
+   {t:"Pull TRST low for 1 second",c:false,e:"TRST works if present, but 5×TMS=1 is the universal reset."},
+   {t:"Send 0xFF on TDI",c:false,e:"TDI is data, not state control."}]},
+ revise:["JTAG = 4-5 wire silicon debug","SWD = ARM 2-wire equivalent","5×TMS=1 → Test-Logic-Reset","RDP blocks reads; RAM loader or glitch to bypass"]
+},
+{
+ id:"M07",area:2,slug:"spi-i2c",title:"SPI & I²C Memory Access",diff:"int",
+ tags:["spi","i2c","flash","eeprom","flashrom"],tools:["flashrom","CH341A","Bus Pirate","SOIC-8 clip","FT232H"],
+ body:`
+ <p class="lead"><b>Beginner:</b> If debug is locked, you can often read the firmware straight off the external flash chip — clip onto it and dump the bytes.</p>
+ <h4>Watch a SPI transaction clock out</h4>
+ <div class="widget" data-w="spi">
+   <div class="wtitle"><b>Live: SPI read</b><span>CS↓ · 8 clock pulses · MOSI command / MISO data shift per edge</span><span class="live">animated</span></div>
+   <svg class="stage" id="spi-stage" viewBox="0 0 760 200"></svg>
+   <div class="ctl"><button class="btn p" id="spi-play">▶ Clock one byte</button></div>
+   <div class="readout" id="spi-read">CS is HIGH (idle). Pulling CS LOW selects the chip and starts the transfer.</div>
+ </div>
+ <h4>And the I²C handshake</h4>
+ <div class="widget" data-w="i2c">
+   <div class="wtitle"><b>Live: I²C frame</b><span>START · address+R/W · ACK · data · ACK · STOP</span><span class="live">animated</span></div>
+   <svg class="stage" id="i2c-stage" viewBox="0 0 760 170"></svg>
+   <div class="ctl"><button class="btn p" id="i2c-play">▶ Run transaction</button></div>
+   <div class="readout" id="i2c-read">Two wires: SDA (data) + SCL (clock). START = SDA falls while SCL is HIGH.</div>
+ </div>
+ <pre><span class="f">flashrom</span> -p ch341a_spi              <span class="c"># identify</span>
+<span class="f">flashrom</span> -p ch341a_spi -r dump.bin  <span class="c"># read; re-read & compare hashes</span></pre>
+ <div class="note"><b>Chip-off last.</b> If in-circuit reads fight the SoC, hold it in reset — or desolder and read in a socket. Destructive; reserve for when non-destructive routes fail.</div>`,
+ quiz:{q:"What defines the I²C START condition?",opts:[
+   {t:"SCL falls while SDA is high",c:false,e:"Reversed — watch which line moves."},
+   {t:"SDA falls while SCL is high",c:true,e:"Correct — that's the START signature."},
+   {t:"Both lines go low together",c:false,e:"That's not a valid start."}]},
+ revise:["SPI = CLK/MOSI/MISO/CS, CS low = active","I²C = SDA/SCL, START = SDA↓ while SCL high","flashrom + CH341A + SOIC clip to dump","Verify with a second read"]
+},
+
+/* ---------- AREA 3 : ADVANCED HARDWARE ---------- */
+{
+ id:"M08",area:3,slug:"fault",title:"Side-Channel Analysis & Fault Injection",diff:"adv",
+ tags:["side-channel","dpa","glitch","fault injection","chipwhisperer"],tools:["ChipWhisperer","oscilloscope","shunt resistor","EMFI tool"],
+ body:`
+ <p class="lead"><b>Beginner:</b> When the data is encrypted and debug is locked, stop attacking the maths and attack the <b>physics</b> — how the chip leaks (power/EM) or how it misbehaves when you jolt it at the right instant.</p>
+ <div class="g2 grid">
+  <div class="card accent"><h4 class="plain">Side-channel (passive)</h4><ul>
+   <li>`+T('dpa','SPA/DPA')+` correlates power traces with key guesses.</li>
+   <li>Timing leaks reveal password/MAC comparison progress.</li>
+   <li>Shunt + scope, or a `+T('side-channel','ChipWhisperer')+`.</li></ul></div>
+  <div class="card blue"><h4 class="plain">Fault injection (active)</h4><ul>
+   <li>Voltage/clock glitch, EMFI, or laser on decapped die.</li>
+   <li>Goal: skip the one instruction that checks a signature or RDP.</li>
+   <li>Hard part is <b>timing</b> the glitch window.</li></ul></div>
+ </div>
+ <div class="note danger">A single well-timed glitch can turn "signature invalid → halt" into "signature invalid → continue", defeating `+T('secure boot')+` or unlocking `+T('rdp','RDP')+`-protected flash. Try the glitch yourself in <a href="#M12">M12 ▸ Secure Boot</a>.</div>`,
+ quiz:{q:"The hardest part of a practical glitch attack is usually:",opts:[
+   {t:"Buying the equipment",c:false,e:"Gear matters but isn't the bottleneck."},
+   {t:"Timing the glitch to the target instruction",c:true,e:"Correct — finding and hitting the exact window is the craft."},
+   {t:"Decrypting the firmware first",c:false,e:"Often the glitch is what avoids needing to."}]},
+ revise:["Passive = leak (power/EM/timing)","Active = glitch to skip a check","Timing is everything","Defeats secure boot & RDP"]
+},
+
+/* ---------- AREA 4 : FIRMWARE ---------- */
+{
+ id:"M09",area:4,slug:"fw-extract",title:"Firmware Extraction",diff:"beg",
+ tags:["firmware","binwalk","extraction","entropy","squashfs"],tools:["binwalk","unblob","unsquashfs"],
+ body:`
+ <p class="lead"><b>Beginner:</b> Get the firmware image, then find out what's inside it. Try the easy routes before the soldering iron.</p>
+ <div class="flow">
+  <div class="step"><span class="n">A</span><b>Vendor DL</b><small>support / OTA</small></div>
+  <div class="step"><span class="n">B</span><b>Console</b><small>UART + bootloader</small></div>
+  <div class="step"><span class="n">C</span><b>Debug</b><small>JTAG/SWD read</small></div>
+  <div class="step"><span class="n">D</span><b>Chip</b><small>SPI/I²C in-circuit</small></div>
+  <div class="step"><span class="n">E</span><b>Chip-off</b><small>desolder</small></div>
+ </div>
+ <h4>Is it encrypted? Check the entropy</h4>
+ <div class="widget" data-w="entropy">
+   <div class="wtitle"><b>Live: entropy triage</b><span>drag to compare a normal vs encrypted image</span><span class="live">interactive</span></div>
+   <svg class="stage" id="ent-stage" viewBox="0 0 760 170"></svg>
+   <div class="ctl"><input type="range" min="0" max="100" value="30" id="ent-range" style="flex:1"><span class="readout" id="ent-read" style="margin:0;min-width:200px"></span></div>
+ </div>
+ <pre><span class="f">binwalk</span> -E dump.bin   <span class="c"># entropy graph</span>
+<span class="f">binwalk</span> -eM dump.bin  <span class="c"># carve & extract recursively</span></pre>
+ <div class="note warn">Flat ~0.95+ entropy ≈ encrypted. Pivot to: finding the key in a readable bootloader, intercepting an `+T('ota','OTA')+` in plaintext, or glitching the boot chain.</div>`,
+ quiz:{q:"binwalk -E shows flat entropy near 0.98 across the whole image. This means:",opts:[
+   {t:"The image is corrupt",c:false,e:"Not necessarily corrupt — it's uniform."},
+   {t:"Likely encrypted or compressed",c:true,e:"Correct — high flat entropy = encrypted/compressed."},
+   {t:"It's an uncompressed filesystem",c:false,e:"That would show structured, varied entropy."}]},
+ revise:["Extraction ladder: DL→console→debug→chip→chip-off","binwalk -E for entropy, -eM to carve","High flat entropy = encrypted → change tactics"]
+},
+{
+ id:"M10",area:4,slug:"fw-analysis",title:"Firmware Analysis & Reverse Engineering",diff:"int",
+ tags:["ghidra","reverse engineering","rootfs","strings","cve"],tools:["Ghidra","radare2","IDA","grep","strings"],
+ body:`
+ <p class="lead"><b>Beginner:</b> Once unpacked, a Linux firmware is just a filesystem to audit; a bare-metal blob is one binary to disassemble.</p>
+ <div class="g2 grid">
+  <div class="card"><h4 class="plain">Linux firmware</h4><ul><li>Creds/keys in <code>/etc</code>, TLS keys, Wi-Fi/API secrets</li><li>Startup scripts & root daemons</li><li>CGI binaries & admin panels</li><li>Known-CVE components (busybox, dropbear, OpenSSL)</li></ul>
+  <pre><span class="f">grep</span> -rnE <span class="s">'(passwd|secret|PRIVATE)'</span> .
+<span class="f">find</span> . -name <span class="s">'*.key'</span></pre></div>
+  <div class="card"><h4 class="plain">Bare-metal / RTOS</h4><ul><li>Pick arch (ARM/MIPS/Xtensa)</li><li>Find base address (vector table, string xrefs)</li><li>Reverse update/parser/auth routines</li><li>Hunt memory-corruption primitives</li></ul></div>
+ </div>
+ <div class="note">Many MCUs lack ASLR/NX and run flat, so classic overflows are viable — but watch the <b>watchdog</b>: it reboots on hang and will reset your exploit mid-development. Map it early.</div>`,
+ quiz:{q:"On a simple MCU with no ASLR/NX, what reboots your hung exploit unexpectedly?",opts:[
+   {t:"The watchdog timer",c:true,e:"Correct — feed or disable it or it resets you."},
+   {t:"ASLR re-randomizing",c:false,e:"There's no ASLR here."},
+   {t:"The stack canary",c:false,e:"Canaries abort, they don't periodically reboot."}]},
+ revise:["Linux fw = filesystem audit for secrets/CVEs","Bare-metal = disassemble at right base addr","Flat memory aids exploitation","Tame the watchdog first"]
+},
+{
+ id:"M11",area:4,slug:"fw-emulation",title:"Firmware Emulation",diff:"int",
+ tags:["qemu","emulation","fuzzing","firmae","qiling"],tools:["QEMU","FirmAE","Qiling","Unicorn","AFL++"],
+ body:`
+ <p class="lead"><b>Beginner:</b> Run the firmware on your PC instead of the device — then you can debug and fuzz it without bricking hardware. The trick is faking the peripherals it expects.</p>
+ <table><tr><th>Approach</th><th>Use when</th><th>Tools</th></tr>
+ <tr><td>Full-system</td><td>Linux firmware, whole userland</td><td>QEMU, FirmAE</td></tr>
+ <tr><td>User-mode</td><td>one CGI/binary in isolation</td><td>qemu-user + chroot</td></tr>
+ <tr><td>Peripheral-faking</td><td>bare-metal blob</td><td>Unicorn, Qiling</td></tr>
+ <tr><td>Hardware-in-loop</td><td>peripherals too complex</td><td>avatar²</td></tr></table>
+ <div class="note">Emulate → fuzz: point AFL++ (QEMU mode) at a network daemon or parser. This is how a large share of modern IoT CVEs are found — then port the PoC to the real device.</div>`,
+ quiz:{q:"Why emulate firmware rather than always test on the device?",opts:[
+   {t:"Emulation is the only legal method",c:false,e:"Legality isn't the reason."},
+   {t:"You can debug/fuzz at scale without bricking hardware",c:true,e:"Correct — speed, scale, and safety."},
+   {t:"It decrypts firmware automatically",c:false,e:"It doesn't decrypt anything."}]},
+ revise:["QEMU/FirmAE for Linux fw","Qiling/Unicorn for bare-metal","Emulate then fuzz with AFL++","Port crashes back to hardware"]
+},
+{
+ id:"M12",area:4,slug:"secure-boot",title:"Secure Boot & Chain of Trust",diff:"adv",
+ tags:["secure boot","chain of trust","signature","rollback","persistence"],tools:["glitch rig","signing analysis"],
+ body:`
+ <p class="lead"><b>Beginner:</b> `+T('secure boot')+` means each startup stage checks the next one's signature, anchored in unchangeable ROM. Break any single check and you can run your own code.</p>
+ <h4>Boot the chain — then glitch it</h4>
+ <div class="widget" data-w="boot">
+   <div class="wtitle"><b>Live: chain of trust</b><span>boot normally, or inject a fault at the verify step</span><span class="live">interactive</span></div>
+   <svg class="stage" id="boot-stage" viewBox="0 0 760 170"></svg>
+   <div class="ctl"><button class="btn p" id="boot-run">▶ Secure boot</button><button class="btn d" id="boot-glitch">⚡ Glitch the verify</button><button class="btn" id="boot-reset">Reset</button></div>
+   <div class="readout" id="boot-read">Each stage verifies the next against a key rooted in ROM.</div>
+ </div>
+ <h4>How the chain breaks</h4>
+ <ul>
+  <li>A stage that doesn't actually verify (recovery/early loader).</li>
+  <li>Signature-check logic bug (accepts malformed/truncated sig).</li>
+  <li>Rollback to an older signed-but-vulnerable image.</li>
+  <li>Test keys shipped in production, or a shared key extracted from one unit.</li>
+  <li>`+T('fault injection')+` on the verify instruction (the ⚡ button).</li>
+ </ul>
+ <div class="note danger"><b>Persistence.</b> Breaking secure boot turns a one-time compromise into an update-surviving implant — usually the highest-impact finding in an embedded engagement.</div>`,
+ quiz:{q:"Why is a secure-boot bypass rated so highly in reports?",opts:[
+   {t:"It enables persistent, update-surviving implants",c:true,e:"Correct — persistence across reboots and updates."},
+   {t:"It's hard to explain to clients",c:false,e:"Difficulty of explanation isn't severity."},
+   {t:"It only affects the bootloader version string",c:false,e:"It affects code integrity entirely."}]},
+ revise:["Each stage signs-checks the next from ROM","Break one link → unsigned code","Rollback & test-keys are common breaks","Glitch defeats the verify instruction","= persistence = critical"]
+},
+
+/* ---------- AREA 5 : RADIO ---------- */
+{
+ id:"M13",area:5,slug:"rf-sdr",title:"RF & SDR Fundamentals",diff:"int",
+ tags:["rf","sdr","replay","modulation","hackrf","rtl-sdr"],tools:["RTL-SDR","HackRF","URH","GNU Radio","inspectrum"],
+ body:`
+ <p class="lead"><b>Beginner:</b> Wireless is a remote attack surface — no case to open. Find the signal, decode it to bits, then replay or forge it.</p>
+ <div class="widget" data-w="rf">
+   <div class="wtitle"><b>Live: capture → replay</b><span>static codes replay trivially; rolling codes don't</span><span class="live">animated</span></div>
+   <svg class="stage" id="rf-stage" viewBox="0 0 760 170"></svg>
+   <div class="ctl"><button class="btn p" id="rf-cap">● Capture</button><button class="btn" id="rf-replay">▶ Replay</button>
+     <div class="seg" id="rf-mode"><button class="on" data-m="static">static code</button><button data-m="rolling">rolling code</button></div></div>
+   <div class="readout" id="rf-read">Tune to the band (from the FCC ID), capture a transmission, then replay it.</div>
+ </div>
+ <div class="g3 grid" style="margin-top:12px">
+   <div class="card"><h4 class="plain">1 · Find</h4><p>Wideband SDR + waterfall shows when/where it transmits.</p><span class="badge b">RTL-SDR</span></div>
+   <div class="card"><h4 class="plain">2 · Demodulate</h4><p>OOK/ASK, FSK, GFSK → bits with URH/GNU Radio.</p><span class="badge">URH</span></div>
+   <div class="card"><h4 class="plain">3 · Attack</h4><p>Replay, forge or jam.</p><span class="badge w">replay</span><span class="badge d">jam</span></div>
+ </div>
+ <div class="note warn"><b>Legal line.</b> Receiving is passive; <b>transmitting</b> (replay/jam/forge) is regulated and often illegal outside a shielded lab or licensed band.</div>`,
+ quiz:{q:"A garage remote using a fixed code is vulnerable to:",opts:[
+   {t:"Simple replay of a captured transmission",c:true,e:"Correct — static codes replay forever."},
+   {t:"Nothing, fixed codes are secure",c:false,e:"The opposite — fixed = replayable."},
+   {t:"Only brute force of the AES key",c:false,e:"There's no rolling crypto to brute."}]},
+ revise:["FCC ID → band","Find → demodulate → attack","Static codes replay; rolling needs more","TX is legally regulated"]
+},
+{
+ id:"M14",area:5,slug:"ble",title:"Bluetooth Low Energy",diff:"int",
+ tags:["ble","gatt","characteristic","pairing","replay"],tools:["bluetoothctl","gatttool","nRF Connect","bettercap","Sniffle"],
+ body:`
+ <p class="lead"><b>Beginner:</b> A BLE device exposes a menu of <b>services</b> and <b>characteristics</b> (`+T('gatt','GATT')+`). "Hacking" it is often: list the menu, find the characteristic that does something, and write to it.</p>
+ <h4>Explore a GATT table</h4>
+ <div class="widget" data-w="gatt">
+   <div class="wtitle"><b>Live: GATT explorer</b><span>click a service to expand; write to a characteristic</span><span class="live">interactive</span></div>
+   <div id="gatt-stage"></div>
+   <div class="readout" id="gatt-read">A real smart-lock often exposes an unauthenticated “unlock” characteristic. Try writing to one.</div>
+ </div>
+ <table><tr><th>Flaw</th><th>Consequence</th></tr>
+ <tr><td>"Just Works" pairing</td><td>no MITM protection — sniff & relay</td></tr>
+ <tr><td>No link encryption</td><td>commands sniffable & replayable</td></tr>
+ <tr><td>App-layer auth only</td><td>write the characteristic directly, skip the app</td></tr>
+ <tr><td>Static passkey in app</td><td>extract from APK, authenticate as owner</td></tr></table>
+ <div class="note opsec">Sniffing the <em>pairing</em> handshake needs a dedicated sniffer (nRF52/Sniffle/Ubertooth) and you often must be listening <em>before</em> devices pair.</div>`,
+ quiz:{q:"A lock's 'unlock' is a writable characteristic with no auth. Fastest attack?",opts:[
+   {t:"Brute-force the Bluetooth MAC",c:false,e:"Unnecessary if you can just write."},
+   {t:"Connect and write the characteristic directly",c:true,e:"Correct — skip the app entirely."},
+   {t:"Jam the 2.4GHz band",c:false,e:"That's DoS, not unlock."}]},
+ revise:["GATT = services → characteristics (UUIDs)","Enumerate, then write the action characteristic","'Just Works' + no encryption = sniff/replay","App-layer-only auth is bypassable"]
+},
+{
+ id:"M15",area:5,slug:"zigbee-zwave",title:"Zigbee & Z-Wave",diff:"adv",
+ tags:["zigbee","z-wave","mesh","network key","inclusion","killerbee"],tools:["KillerBee","SDR","Zigbee sniffer"],
+ body:`
+ <p class="lead"><b>Beginner:</b> These are low-power <b>mesh</b> protocols for home automation. Their security usually rests entirely on the moment a device <b>joins</b> the network.</p>
+ <div class="g2 grid">
+  <div class="card"><h4 class="plain">`+T('zigbee','Zigbee')+` (802.15.4)</h4><ul><li>Security hinges on network keys.</li><li>Classic flaw: key transport during joining, encrypted with a well-known default trust-center link key.</li><li>Sniff a join → recover the network key → decrypt/forge mesh traffic.</li></ul><span class="badge b">KillerBee</span></div>
+  <div class="card"><h4 class="plain">`+T('z-wave','Z-Wave')+` (sub-GHz)</h4><ul><li>Older/S0: weak temporary key during inclusion.</li><li>S2: fixed much of it with DSK/ECDH.</li><li>Attacks: capture inclusion, downgrade to S0, forge to locks/sensors.</li></ul></div>
+ </div>
+ <div class="note">Mesh IoT is only as strong as its join/inclusion step. Forcing a re-join (brief jam / power glitch) is a common way to create a capture window.</div>`,
+ quiz:{q:"When is a Zigbee network most exposed to key recovery?",opts:[
+   {t:"During steady-state operation",c:false,e:"Keys aren't transported then."},
+   {t:"During device join/inclusion",c:true,e:"Correct — that's when keys are exchanged."},
+   {t:"Only during firmware updates",c:false,e:"Not the primary window."}]},
+ revise:["Mesh security = the join step","Zigbee: default trust-center link key weakness","Z-Wave: S0 weak, S2 strong (ECDH)","Force a re-join to capture"]
+},
+
+/* ---------- AREA 6 : NETWORK & APPS ---------- */
+{
+ id:"M16",area:6,slug:"network",title:"Network Services",diff:"beg",
+ tags:["network","nmap","telnet","command injection","upnp","rtsp"],tools:["nmap","netcat","curl"],
+ body:`
+ <p class="lead"><b>Beginner:</b> Many IoT devices are small Linux boxes with sketchy services exposed. Standard network methodology applies.</p>
+ <pre><span class="f">nmap</span> -sS -sV -p- --min-rate <span class="s">2000</span> TARGET
+<span class="f">nmap</span> -sU --top-ports <span class="s">50</span> TARGET
+<span class="c"># IoT favorites: 23 telnet · 1900 UPnP · 554 RTSP · 5555 adb · 1883 MQTT</span></pre>
+ <table><tr><th>Service</th><th>Classic IoT issue</th></tr>
+ <tr><td>Telnet/Dropbear</td><td>default/hard-coded creds; backdoor accounts</td></tr>
+ <tr><td>Web admin</td><td>auth bypass, command injection in CGI</td></tr>
+ <tr><td>UPnP (1900)</td><td>exposed SOAP actions, NAT abuse</td></tr>
+ <tr><td>RTSP (554)</td><td>unauthenticated camera streams</td></tr>
+ <tr><td>ADB (5555)</td><td>open Android debug → shell</td></tr></table>
+ <div class="note danger"><b>Command injection is king.</b> Embedded web UIs often pass input straight to <code>system()</code> for ping/diag. A <code>;</code> or <code>$(…)</code> in a hostname field is the most common path to root on a consumer router or camera.</div>`,
+ quiz:{q:"Why is command injection so prevalent on embedded web UIs?",opts:[
+   {t:"They often shell out to system() with user input for diagnostics",c:true,e:"Correct — ping/traceroute/diag features are the usual culprits."},
+   {t:"Because they use HTTPS",c:false,e:"Transport security is unrelated."},
+   {t:"Because they run on ARM",c:false,e:"Architecture isn't the cause."}]},
+ revise:["Scan all TCP + top UDP","Know the IoT port set","Default creds everywhere","Command injection in diag fields = root"]
+},
+{
+ id:"M17",area:6,slug:"web-mobile-cloud",title:"Web, Mobile & Cloud",diff:"int",
+ tags:["web","mobile","cloud","apk","idor","pinning","fleet"],tools:["Burp Suite","jadx","Frida","Objection"],
+ body:`
+ <p class="lead"><b>Beginner:</b> The device is one piece. The phone app and the cloud behind it are where a single-device bug becomes a whole-fleet bug.</p>
+ <div class="g3 grid">
+  <div class="card"><h4 class="plain">Device web UI</h4><ul><li>command injection</li><li>auth bypass / weak sessions</li><li>CSRF on config</li><li>unsigned firmware upload</li></ul></div>
+  <div class="card"><h4 class="plain">Mobile app</h4><ul><li>decompile APK (jadx) → keys, endpoints, passkeys</li><li>intercept TLS (Burp + bypass pinning via Frida)</li><li>map local vs cloud API</li></ul></div>
+  <div class="card"><h4 class="plain">Cloud</h4><ul><li>`+T('idor','IDOR')+` → control other users' devices</li><li>weak device identity → impersonate fleet</li><li>`+T('ota','OTA')+` abuse → mass compromise</li></ul></div>
+ </div>
+ <div class="note"><b>The pivot is the point.</b> A device gives you the credentials and API shape to attack the cloud; cloud IDOR on device IDs often controls every device of that model worldwide. Always chase device → fleet impact.</div>`,
+ quiz:{q:"Swapping a device_id in a cloud API call controls someone else's device. This is:",opts:[
+   {t:"CSRF",c:false,e:"No forged cross-site request here."},
+   {t:"IDOR / broken object-level authorization",c:true,e:"Correct — the server doesn't check ownership."},
+   {t:"SQL injection",c:false,e:"No injection; it's authorization."}]},
+ revise:["Decompile the app for secrets & endpoints","Bypass TLS pinning with Frida/Objection","Cloud IDOR = device → fleet","Chase the pivot, not just the device"]
+},
+{
+ id:"M18",area:6,slug:"iot-protocols",title:"IoT Protocols: MQTT, CoAP & UPnP",diff:"int",
+ tags:["mqtt","coap","upnp","pub sub","broker","acl"],tools:["mosquitto_sub","mosquitto_pub"],
+ body:`
+ <p class="lead"><b>Beginner:</b> `+T('mqtt','MQTT')+` is a message bus: devices <b>publish</b> to topics and <b>subscribe</b> to topics via a central broker. If the broker has no auth, you can read and send everything.</p>
+ <h4>Attack an open broker</h4>
+ <div class="widget" data-w="mqtt">
+   <div class="wtitle"><b>Live: MQTT pub/sub</b><span>publish a command, or subscribe to # and sniff the whole fleet</span><span class="live">interactive</span></div>
+   <svg class="stage" id="mqtt-stage" viewBox="0 0 760 240"></svg>
+   <div class="ctl">
+     <button class="btn p" id="mqtt-pub">▶ Sensor publishes temp</button>
+     <button class="btn d" id="mqtt-evil">☠ Subscribe to “#” (all topics)</button>
+     <button class="btn" id="mqtt-cmd">⚡ Publish unlock command</button>
+   </div>
+   <div class="readout" id="mqtt-read">A broker routes messages by topic. With open ACLs, anyone reachable can join.</div>
+ </div>
+ <pre><span class="f">mosquitto_sub</span> -h BROKER -t <span class="s">'#'</span> -v           <span class="c"># see everything</span>
+<span class="f">mosquitto_pub</span> -h BROKER -t <span class="s">dev/123/cmd</span> -m <span class="s">'{"unlock":1}'</span></pre>
+ <div class="note">CoAP (UDP, REST-like) often has no auth — enumerate <code>/.well-known/core</code>. UPnP SOAP endpoints can reconfigure gateways. All three are "LAN-only by design" yet regularly exposed to the internet.</div>`,
+ quiz:{q:"Subscribing to topic '#' on an open MQTT broker gives you:",opts:[
+   {t:"Only your own device's messages",c:false,e:"'#' is the multi-level wildcard — everything."},
+   {t:"Every message on every topic (the whole fleet)",c:true,e:"Correct — '#' matches all topics."},
+   {t:"Administrative access to the broker host",c:false,e:"Not host access, but full message visibility."}]},
+ revise:["MQTT = pub/sub via a broker","'#' = subscribe to all topics","Open ACL → read + inject fleet-wide","CoAP/UPnP also over-exposed"]
+},
+
+/* ---------- AREA 7 : DEFENSE ---------- */
+{
+ id:"M19",area:7,slug:"defense",title:"Defense & Remediation",diff:"int",
+ tags:["defense","remediation","hardening","secure boot","per-device keys"],tools:["—"],
+ body:`
+ <p class="lead"><b>Beginner:</b> For every attack in this hub, here's the engineering fix — the part of your report that actually helps the vendor.</p>
+ <table><tr><th>Weakness</th><th>Remediation</th></tr>
+ <tr><td>Open debug UART/JTAG</td><td>disable/lock in production (fuse/RDP), remove headers, never print secrets</td></tr>
+ <tr><td>Readable external flash</td><td>encrypt at rest; keys in secure element/OTP; max RDP</td></tr>
+ <tr><td>Unsigned firmware</td><td>full signed `+T('chain of trust')+` from ROM; anti-rollback; glitch-hardened checks</td></tr>
+ <tr><td>Shared keys (`+T('bore','BORE')+`)</td><td>per-device unique keys provisioned at manufacture</td></tr>
+ <tr><td>Weak BLE/radio</td><td>LE Secure Connections, link encryption, nonces vs replay</td></tr>
+ <tr><td>Command injection</td><td>no shell calls on input; parameterized APIs; allow-list</td></tr>
+ <tr><td>Cloud `+T('idor','IDOR')+`</td><td>server-side authz on every device-scoped request</td></tr>
+ <tr><td>Open MQTT/CoAP</td><td>mutual TLS, per-client ACLs, never internet-exposed</td></tr>
+ <tr><td>Side-channel/glitch</td><td>constant-time crypto, DPA countermeasures, redundant checks, glitch detectors</td></tr></table>
+ <div class="note">Good researchers are measured by the quality of their <b>reports</b> — every finding needs clear <em>impact</em> and a concrete <em>fix</em>, not just a flashy exploit.</div>`,
+ quiz:{q:"The best single fix for the BORE problem is:",opts:[
+   {t:"Longer shared keys",c:false,e:"Still shared — still BORE."},
+   {t:"Per-device unique keys provisioned at manufacture",c:true,e:"Correct — removes the 'run everywhere' property."},
+   {t:"Obfuscating the key in firmware",c:false,e:"Obfuscation isn't a boundary."}]},
+ revise:["Lock debug, encrypt flash, sign firmware","Per-device keys kill BORE","Server-side authz kills IDOR","Report = impact + fix"]
+}
+];
+
+/* ============================================================
+   RENDER NAV + CONTENT
+============================================================ */
+const navEl=document.getElementById('nav');
+const contentEl=document.getElementById('content');
+const diffLabel={beg:'Beginner',int:'Intermediate',adv:'Advanced'};
+AREAS.forEach(a=>{
+  const mods=MODULES.filter(m=>m.area===a.id);
+  if(!mods.length) return;
+  const grp=document.createElement('div');grp.className='grp';
+  grp.innerHTML='<span>'+a.label+'</span><span class="ln"></span>';
+  navEl.appendChild(grp);
+  mods.forEach(m=>{
+    const link=document.createElement('a');link.href='#'+m.id;
+    link.innerHTML='<span class="d '+m.diff+'"></span>'+m.title;
+    link.dataset.mid=m.id;
+    navEl.appendChild(link);
+  });
+});
+MODULES.forEach((m,i)=>{
+  const area=AREAS.find(a=>a.id===m.area);
+  const prevArea=i>0?MODULES[i-1].area:null;
+  const sec=document.createElement('section');sec.id=m.id;sec.className='reveal';
+  sec.dataset.search=(m.title+' '+m.tags.join(' ')+' '+m.body).toLowerCase();
+  let head='';
+  if(m.area!==prevArea){
+    head='<div class="areahead"><span class="big">AREA '+area.id+'</span><h2>'+area.label+'</h2></div>';
+  }
+  const lvl='<span class="lvl '+m.diff+'"><i></i><i></i><i></i> '+diffLabel[m.diff]+'</span>';
+  const tools=m.tools[0]==='—'?'':'<div class="toolrow">'+m.tools.map(t=>'<span class="badge g">'+t+'</span>').join('')+'</div>';
+  sec.innerHTML=head+
+    '<h3><span class="mtag">'+m.id+'</span>'+m.title+' '+lvl+'</h3>'+
+    m.body+tools+
+    renderQuiz(m)+
+    '<div class="revise"><h4>⚡ Quick revision</h4><ul>'+m.revise.map(r=>'<li>'+r+'</li>').join('')+'</ul></div>';
+  contentEl.appendChild(sec);
+});
+
+function renderQuiz(m){
+  if(!m.quiz)return'';
+  const id='quiz-'+m.id;
+  let opts=m.quiz.opts.map((o,idx)=>'<button class="opt" data-c="'+(o.c?1:0)+'" data-exp="'+encodeURIComponent(o.e)+'">'+o.t+'</button>').join('');
+  return '<div class="quiz" id="'+id+'"><div class="q">🧠 Knowledge check — '+m.quiz.q+'</div>'+opts+'<div class="exp"></div></div>';
+}
+
+/* ============================================================
+   INTERACTIONS: quiz, glossary, search, scrollspy, reveal
+============================================================ */
+document.addEventListener('click',e=>{
+  const opt=e.target.closest('.quiz .opt');
+  if(opt){
+    const quiz=opt.closest('.quiz');
+    if(quiz.dataset.done)return;
+    quiz.dataset.done=1;
+    const exp=quiz.querySelector('.exp');
+    quiz.querySelectorAll('.opt').forEach(o=>{
+      if(o.dataset.c==='1')o.classList.add('correct');
+    });
+    if(opt.dataset.c==='1'){exp.innerHTML='✅ '+decodeURIComponent(opt.dataset.exp);}
+    else{opt.classList.add('wrong');exp.innerHTML='❌ '+decodeURIComponent(opt.dataset.exp);}
+    exp.classList.add('show');
+  }
+  const term=e.target.closest('.term');
+  if(term){showPop(term,e);}
+});
+
+/* glossary popover */
+const pop=document.getElementById('pop'),popbody=document.getElementById('popbody');
+function showPop(el,e){
+  const key=el.dataset.term;const def=GLOSSARY[key]||'No definition found.';
+  const q=encodeURIComponent(el.textContent+' '+(key.length<4?'protocol':''));
+  popbody.innerHTML='<h5>'+el.textContent+'</h5><div>'+def+'</div>'+
+    '<a href="https://www.google.com/search?q='+encodeURIComponent(el.textContent+' explained')+'" target="_blank" rel="noopener">🔎 Research “'+el.textContent+'” deeper →</a>';
+  pop.style.display='block';
+  let x=e.clientX+14,y=e.clientY+14;
+  const r=pop.getBoundingClientRect();
+  if(x+r.width>innerWidth)x=innerWidth-r.width-12;
+  if(y+r.height>innerHeight)y=e.clientY-r.height-12;
+  pop.style.left=x+'px';pop.style.top=y+'px';
+}
+document.addEventListener('click',e=>{if(!e.target.closest('#pop')&&!e.target.closest('.term'))pop.style.display='none';});
+
+/* search */
+function doSearch(q){
+  q=q.trim().toLowerCase();
+  const nores=document.getElementById('nores');
+  let any=false;
+  document.querySelectorAll('section').forEach(s=>{
+    const hit=!q||(s.dataset.search||'').includes(q);
+    s.classList.toggle('hidden',!hit);
+    if(hit)any=true;
+    // hide areahead if its section hidden but keep simple
+  });
+  nores.style.display=any?'none':'block';
+  // nav filter
+  document.querySelectorAll('#nav a').forEach(a=>{
+    const mid=a.dataset.mid;const sec=document.getElementById(mid);
+    a.style.display=(!sec||sec.classList.contains('hidden'))?'none':'flex';
+  });
+}
+['search','searchM'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('input',e=>doSearch(e.target.value));});
+
+/* reveal on scroll */
+const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting)en.target.classList.add('in')}),{rootMargin:'0px 0px -8% 0px'});
+document.querySelectorAll('.reveal').forEach(s=>io.observe(s));
+
+/* scrollspy + progress + backtop */
+const navLinks=[...document.querySelectorAll('#nav a')];
+const spy=new IntersectionObserver(es=>es.forEach(en=>{
+  if(en.isIntersecting){navLinks.forEach(l=>l.classList.remove('active'));
+    const a=navLinks.find(l=>l.dataset.mid===en.target.id);if(a)a.classList.add('active');}
+}),{rootMargin:'-15% 0px -75% 0px'});
+document.querySelectorAll('section').forEach(s=>spy.observe(s));
+const prog=document.getElementById('prog'),backtop=document.getElementById('backtop');
+addEventListener('scroll',()=>{
+  const h=document.documentElement;const sc=h.scrollTop/(h.scrollHeight-h.clientHeight)*100;
+  prog.style.width=sc+'%';backtop.style.display=h.scrollTop>600?'block':'none';
+});
+
+/* ============================================================
+   WIDGET ENGINE — init each live lab
+============================================================ */
+const NS='http://www.w3.org/2000/svg';
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+
+/* ---- hero particle field ---- */
+(function heroCanvas(){
+  const c=document.getElementById('heroCanvas');if(!c)return;const ctx=c.getContext('2d');
+  function size(){c.width=c.offsetWidth;c.height=c.offsetHeight;}
+  size();addEventListener('resize',size);
+  const N=46,pts=[];for(let i=0;i<N;i++)pts.push({x:Math.random(),y:Math.random(),vx:(Math.random()-.5)*.0006,vy:(Math.random()-.5)*.0006});
+  function loop(){
+    ctx.clearRect(0,0,c.width,c.height);
+    for(const p of pts){p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>1)p.vx*=-1;if(p.y<0||p.y>1)p.vy*=-1;}
+    for(let i=0;i<N;i++){for(let j=i+1;j<N;j++){
+      const a=pts[i],b=pts[j];const dx=(a.x-b.x)*c.width,dy=(a.y-b.y)*c.height;const d=Math.hypot(dx,dy);
+      if(d<120){ctx.strokeStyle='rgba(79,224,189,'+(.12*(1-d/120))+')';ctx.beginPath();ctx.moveTo(a.x*c.width,a.y*c.height);ctx.lineTo(b.x*c.width,b.y*c.height);ctx.stroke();}
+    }}
+    for(const p of pts){ctx.fillStyle='rgba(90,160,255,.6)';ctx.beginPath();ctx.arc(p.x*c.width,p.y*c.height,1.6,0,7);ctx.fill();}
+    requestAnimationFrame(loop);
+  }loop();
+})();
+
+/* ---- ecosystem hover ---- */
+(function(){
+  const host=document.getElementById('eco-stage');if(!host)return;
+  const data=[
+    {x:30,label:'DEVICE',c:'#4fe0bd',s:'UART·JTAG·SPI·I²C, firmware, flash — physical & debug access'},
+    {x:220,label:'RADIO',c:'#5aa0ff',s:'BLE·Zigbee·Wi-Fi·sub-GHz — remote sniff, replay, forge'},
+    {x:410,label:'APP',c:'#c08fd6',s:'Companion app — hard-coded keys, API endpoints, pinning bypass'},
+    {x:590,label:'CLOUD',c:'#ffbe5c',s:'Backend — IDOR, weak device identity, OTA abuse → whole fleet'}
+  ];
+  const svg=el('svg',{class:'stage',viewBox:'0 0 760 120'},host);
+  data.forEach((d,i)=>{
+    const g=el('g',{style:'cursor:pointer'},svg);g.dataset.s=d.s;
+    el('rect',{x:d.x,y:30,width:140,height:60,rx:9,fill:'#111a24',stroke:d.c,'stroke-width':1.5},g);
+    const t=el('text',{x:d.x+70,y:65,fill:d.c,'text-anchor':'middle','font-family':'monospace','font-size':14},g);t.textContent=d.label;
+    if(i<3){const ln=el('line',{x1:d.x+140,y1:60,x2:data[i+1].x,y2:60,stroke:d.c,'stroke-width':2},svg);
+      ln.style.strokeDasharray='4 3';}
+    g.addEventListener('mouseenter',()=>{document.getElementById('eco-read').innerHTML='<b>'+d.label+'</b> — '+d.s;
+      svg.querySelectorAll('rect').forEach(r=>r.style.opacity=.4);g.querySelector('rect').style.opacity=1;});
+  });
+  svg.addEventListener('mouseleave',()=>{svg.querySelectorAll('rect').forEach(r=>r.style.opacity=1);document.getElementById('eco-read').textContent='Hover a node…';});
+})();
+
+/* ---- multimeter dance ---- */
+(function(){
+  const host=document.getElementById('meter-stage');if(!host)return;
+  const pins=[{n:'?',truth:'GND',c:'#9aa7b4',d:'Continuity beeps to chassis ground → this is GND (your reference).'},
+    {n:'?',truth:'VCC',c:'#ffbe5c',d:'Steady 3.3V vs GND → VCC. Do NOT drive this pin.'},
+    {n:'?',truth:'TX',c:'#4fe0bd',d:'Bursts of activity at boot, voltage flickers → TX (device talks out).'},
+    {n:'?',truth:'RX',c:'#5aa0ff',d:'Idles high, little boot activity → RX (takes your input).'}];
+  let step=-1;
+  const svg=el('svg',{class:'stage',viewBox:'0 0 760 120'},host);
+  const circs=[];
+  pins.forEach((p,i)=>{
+    const cx=140+i*160;
+    const c=el('circle',{cx,cy:55,r:22,fill:'#0c131c',stroke:'#223144','stroke-width':2},svg);
+    const t=el('text',{x:cx,y:61,fill:'#93a1b0','text-anchor':'middle','font-family':'monospace','font-size':16},svg);t.textContent='?';
+    el('text',{x:cx,y:100,fill:'#93a1b0','text-anchor':'middle','font-size':12},svg).textContent='pin '+(i+1);
+    circs.push({c,t,p,cx});
+  });
+  const probe=el('path',{d:'M0 0',stroke:'#ff6f6f','stroke-width':2,fill:'none',opacity:0},svg);
+  document.getElementById('meter-btn').onclick=()=>{
+    step++;if(step>=pins.length){step=pins.length-1;return;}
+    const o=circs[step];o.c.setAttribute('stroke',o.p.c);o.c.setAttribute('fill','#111a24');o.t.textContent=o.p.truth;o.t.setAttribute('fill',o.p.c);
+    probe.setAttribute('d','M'+o.cx+' 0 L'+o.cx+' 33');probe.setAttribute('opacity',1);
+    document.getElementById('meter-read').innerHTML='<b>pin '+(step+1)+' = '+o.p.truth+'</b> — '+o.p.d;
+  };
+  document.getElementById('meter-reset').onclick=()=>{step=-1;circs.forEach(o=>{o.c.setAttribute('stroke','#223144');o.c.setAttribute('fill','#0c131c');o.t.textContent='?';o.t.setAttribute('fill','#93a1b0');});probe.setAttribute('opacity',0);document.getElementById('meter-read').textContent='Click “Probe next pin” to start metering…';};
+})();
+
+/* ---- UART frame animation ---- */
+(function(){
+  const svg=document.getElementById('uart-stage');if(!svg)return;
+  const ch='H';const bits=ch.charCodeAt(0).toString(2).padStart(8,'0').split('').reverse(); // LSB first
+  const frame=['0',...bits,'1']; // start + data + stop
+  const labels=['START',...bits.map((b,i)=>'D'+i),'STOP'];
+  const W=760,baseY=70,hi=40,lo=100,cell=70,x0=20;
+  let baud=115200;
+  function draw(active=-1){
+    svg.innerHTML='';
+    el('line',{x1:x0,y1:baseY,x2:W-10,y2:baseY,stroke:'#223144','stroke-dasharray':'2 4'},svg);
+    let x=x0,prevY=hi;
+    frame.forEach((b,i)=>{
+      const y=b==='1'?hi:lo;
+      // vertical transition
+      if(i>0&&prevY!==y)el('line',{x1:x,y1:prevY,x2:x,y2:y,stroke:'#4fe0bd','stroke-width':3},svg);
+      el('line',{x1:x,y1:y,x2:x+cell,y2:y,stroke:i===active?'#ffbe5c':'#4fe0bd','stroke-width':3},svg);
+      const t=el('text',{x:x+cell/2,y:y===hi?hi-10:lo+22,fill:i===active?'#ffbe5c':'#93a1b0','text-anchor':'middle','font-family':'monospace','font-size':12},svg);t.textContent=b;
+      const l=el('text',{x:x+cell/2,y:135,fill:i===active?'#ffbe5c':'#5c6c7c','text-anchor':'middle','font-size':10},svg);l.textContent=labels[i];
+      prevY=y;x+=cell;
+    });
+    el('text',{x:x0,y:20,fill:'#93a1b0','font-size':12,'font-family':'monospace'},svg).textContent="line idle = HIGH";
+  }
+  draw();
+  document.getElementById('uart-baud').addEventListener('click',e=>{
+    const b=e.target.dataset.b;if(!b)return;baud=+b;
+    [...e.currentTarget.children].forEach(c=>c.classList.remove('on'));e.target.classList.add('on');
+    document.getElementById('uart-read').innerHTML='Baud <b>'+baud+'</b> — higher baud = faster bits on the wire.';
+  });
+  document.getElementById('uart-play').onclick=()=>{
+    let i=0;const spd=Math.max(90,9000000/baud/10); // visual pace scaled to baud
+    document.getElementById('uart-read').innerHTML='Transmitting <b>“H”</b> (0x48) — 1 start, 8 data LSB-first, 1 stop…';
+    const iv=setInterval(()=>{
+      draw(i);
+      if(i===frame.length){clearInterval(iv);draw();document.getElementById('uart-read').innerHTML='Done. Receiver reassembled byte <b>0x48 = “H”</b>.';}
+      i++;
+    },spd);
+  };
+})();
+
+/* ---- JTAG TAP state machine ---- */
+(function(){
+  const svg=document.getElementById('tap-stage');if(!svg)return;
+  // states with grid position [col,row]; transitions t0 (TMS=0), t1 (TMS=1)
+  const S={
+    'TLR':{p:[6,0],t0:'RTI',t1:'TLR',name:'Test-Logic-Reset'},
+    'RTI':{p:[5,0],t0:'RTI',t1:'SDRs',name:'Run-Test/Idle'},
+    'SDRs':{p:[5,1],t0:'CDR',t1:'SIRs',name:'Select-DR-Scan'},
+    'CDR':{p:[4,1],t0:'SDR',t1:'E1DR',name:'Capture-DR'},
+    'SDR':{p:[4,2],t0:'SDR',t1:'E1DR',name:'Shift-DR'},
+    'E1DR':{p:[3,1],t0:'PDR',t1:'UDR',name:'Exit1-DR'},
+    'PDR':{p:[3,2],t0:'PDR',t1:'E2DR',name:'Pause-DR'},
+    'E2DR':{p:[2,1],t0:'SDR',t1:'UDR',name:'Exit2-DR'},
+    'UDR':{p:[2,0],t0:'RTI',t1:'SDRs',name:'Update-DR'},
+    'SIRs':{p:[5,3],t0:'CIR',t1:'TLR',name:'Select-IR-Scan'},
+    'CIR':{p:[4,3],t0:'SIR',t1:'E1IR',name:'Capture-IR'},
+    'SIR':{p:[4,4],t0:'SIR',t1:'E1IR',name:'Shift-IR'},
+    'E1IR':{p:[3,3],t0:'PIR',t1:'UIR',name:'Exit1-IR'},
+    'PIR':{p:[3,4],t0:'PIR',t1:'E2IR',name:'Pause-IR'},
+    'E2IR':{p:[2,3],t0:'SIR',t1:'UIR',name:'Exit2-IR'},
+    'UIR':{p:[2,2],t0:'RTI',t1:'SDRs',name:'Update-IR'}
+  };
+  let cur='TLR';
+  const CW=92,CH=46,OX=20,OY=14;
+  const nodes={};
+  function pos(k){return [OX+S[k].p[0]*CW, OY+S[k].p[1]*CH*1.25];}
+  function draw(){
+    svg.innerHTML='';
+    // edges from current only (keep clean)
+    [['t0','#4fe0bd'],['t1','#ff6f6f']].forEach(([tk,col])=>{
+      const to=S[cur][tk];const a=pos(cur),b=pos(to);
+      const ax=a[0]+CW-14,ay=a[1]+CH/2,bx=b[0]+14,by=b[1]+CH/2;
+      el('line',{x1:ax,y1:ay,x2:bx,y2:by,stroke:col,'stroke-width':2,'marker-end':''},svg);
+    });
+    for(const k in S){
+      const [x,y]=pos(k);
+      const isCur=k===cur;
+      el('rect',{x,y,width:CW-20,height:CH-14,rx:7,fill:isCur?'#13343a':'#0e1620',stroke:isCur?'#4fe0bd':'#223144','stroke-width':isCur?2:1},svg);
+      const t=el('text',{x:x+(CW-20)/2,y:y+(CH-14)/2+4,fill:isCur?'#4fe0bd':'#93a1b0','text-anchor':'middle','font-family':'monospace','font-size':11},svg);t.textContent=k;
+    }
+  }
+  function step(tms){cur=tms?S[cur].t1:S[cur].t0;draw();
+    document.getElementById('tap-read').innerHTML='State: <b>'+S[cur].name+'</b> (TMS='+tms+')';}
+  draw();
+  document.getElementById('tap-0').onclick=()=>step(0);
+  document.getElementById('tap-1').onclick=()=>step(1);
+  document.getElementById('tap-reset').onclick=()=>{cur='TLR';draw();document.getElementById('tap-read').innerHTML='State: <b>Test-Logic-Reset</b> — 5×TMS=1 always lands here.';};
+})();
+
+/* ---- SPI transaction ---- */
+(function(){
+  const svg=document.getElementById('spi-stage');if(!svg)return;
+  const W=760;const yCS=35,yCLK=90,yDAT=150;const x0=60,bw=70;
+  function base(){
+    svg.innerHTML='';
+    ['CS','CLK','MOSI'].forEach((lab,i)=>{el('text',{x:10,y:[yCS,yCLK,yDAT][i]+4,fill:'#93a1b0','font-family':'monospace','font-size':12},svg).textContent=lab;});
+  }
+  base();
+  document.getElementById('spi-play').onclick=()=>{
+    base();const data='10110010'.split('');let i=0;
+    // CS goes low
+    el('line',{x1:x0,y1:yCS+20,x2:x0,y2:yCS,stroke:'#ffbe5c','stroke-width':3},svg);
+    el('line',{x1:x0,y1:yCS,x2:x0+bw*8+bw,y2:yCS,stroke:'#ffbe5c','stroke-width':3},svg);
+    document.getElementById('spi-read').innerHTML='CS pulled <b>LOW</b> → chip selected. Clocking 8 bits…';
+    const iv=setInterval(()=>{
+      if(i>=8){clearInterval(iv);
+        el('line',{x1:x0+bw*8,y1:yCS,x2:x0+bw*8,y2:yCS+20,stroke:'#ffbe5c','stroke-width':3},svg);
+        document.getElementById('spi-read').innerHTML='Byte <b>0x'+parseInt(data.join(''),2).toString(16).toUpperCase()+'</b> shifted. CS back HIGH ends it.';return;}
+      const x=x0+i*bw;
+      // clock pulse
+      el('path',{d:'M'+x+' '+yCLK+' L'+(x+bw*.25)+' '+yCLK+' L'+(x+bw*.25)+' '+(yCLK-26)+' L'+(x+bw*.75)+' '+(yCLK-26)+' L'+(x+bw*.75)+' '+yCLK+' L'+(x+bw)+' '+yCLK,stroke:'#4fe0bd','stroke-width':2.5,fill:'none'},svg);
+      // data bit
+      const y=data[i]==='1'?yDAT-26:yDAT;
+      el('line',{x1:x,y1:y,x2:x+bw,y2:y,stroke:'#5aa0ff','stroke-width':3},svg);
+      el('text',{x:x+bw/2,y:yDAT+22,fill:'#5aa0ff','text-anchor':'middle','font-family':'monospace','font-size':12},svg).textContent=data[i];
+      i++;
+    },260);
+  };
+})();
+
+/* ---- I2C transaction ---- */
+(function(){
+  const svg=document.getElementById('i2c-stage');if(!svg)return;
+  const ySDA=60,ySCL=120,x0=40,W=720;
+  function base(){svg.innerHTML='';
+    el('text',{x:8,y:ySDA+4,fill:'#93a1b0','font-family':'monospace','font-size':12},svg).textContent='SDA';
+    el('text',{x:8,y:ySCL+4,fill:'#93a1b0','font-family':'monospace','font-size':12},svg).textContent='SCL';}
+  base();
+  document.getElementById('i2c-play').onclick=()=>{
+    base();
+    const phases=[{l:'START',c:'#ff6f6f'},{l:'ADDR 7b',c:'#5aa0ff'},{l:'R/W',c:'#5aa0ff'},{l:'ACK',c:'#4fe0bd'},{l:'DATA 8b',c:'#5aa0ff'},{l:'ACK',c:'#4fe0bd'},{l:'STOP',c:'#ff6f6f'}];
+    const w=(W-x0)/phases.length;let i=0;
+    document.getElementById('i2c-read').innerHTML='<b>START</b> — SDA falls while SCL is HIGH.';
+    const iv=setInterval(()=>{
+      if(i>=phases.length){clearInterval(iv);document.getElementById('i2c-read').innerHTML='<b>STOP</b> — SDA rises while SCL HIGH. Transaction complete.';return;}
+      const x=x0+i*w;const p=phases[i];
+      el('rect',{x,y:ySDA-18,width:w-4,height:ySCL-ySDA+36,rx:5,fill:'none',stroke:p.c,'stroke-width':1,'stroke-dasharray':'3 3',opacity:.5},svg);
+      el('line',{x1:x,y1:ySDA,x2:x+w-4,y2:ySDA,stroke:p.c,'stroke-width':3},svg);
+      // scl ticks
+      el('path',{d:'M'+x+' '+ySCL+' l'+(w*.3)+' 0 l0 -20 l'+(w*.3)+' 0 l0 20 l'+(w*.3)+' 0',stroke:'#4fe0bd','stroke-width':2,fill:'none'},svg);
+      el('text',{x:x+w/2,y:30,fill:p.c,'text-anchor':'middle','font-size':11,'font-family':'monospace'},svg).textContent=p.l;
+      if(i>0)document.getElementById('i2c-read').innerHTML='Phase: <b>'+p.l+'</b>';
+      i++;
+    },500);
+  };
+})();
+
+/* ---- entropy triage ---- */
+(function(){
+  const svg=document.getElementById('ent-stage');if(!svg)return;const range=document.getElementById('ent-range');
+  function draw(v){
+    svg.innerHTML='';const W=760,H=170,n=60;
+    const entropy=v/100; // 0..1
+    for(let i=0;i<n;i++){
+      const noise=(1-entropy)*Math.sin(i*0.7)*0.4 + (Math.random()-.5)*(1-entropy)*0.3;
+      const val=entropy + noise;const h=Math.max(4,Math.min(1,val)*130);
+      el('rect',{x:10+i*12.4,y:H-20-h,width:10,height:h,rx:2,fill:entropy>0.85?'#ff6f6f':(entropy>0.6?'#ffbe5c':'#4fe0bd')},svg);
+    }
+    el('line',{x1:10,y1:H-20,x2:W-10,y2:H-20,stroke:'#223144'},svg);
+    const verdict=entropy>0.9?'≈ ENCRYPTED/COMPRESSED — flat & high':(entropy>0.6?'mixed — compressed blocks + structure':'LOW — plaintext/structured, carve it');
+    document.getElementById('ent-read').innerHTML='entropy ≈ <b>'+entropy.toFixed(2)+'</b> — '+verdict;
+  }
+  range.addEventListener('input',e=>draw(e.target.value));draw(range.value);
+})();
+
+/* ---- secure boot chain ---- */
+(function(){
+  const svg=document.getElementById('boot-stage');if(!svg)return;
+  const stages=[{n:'ROM',c:'#4fe0bd'},{n:'Bootloader',c:'#5aa0ff'},{n:'Kernel',c:'#c08fd6'},{n:'Rootfs',c:'#ffbe5c'}];
+  const x0=20,bw=150,gap=30,y=55,h=55;
+  function draw(state){ // state: array of 'ok'|'fail'|'run'|''
+    svg.innerHTML='';
+    stages.forEach((s,i)=>{
+      const x=x0+i*(bw+gap);const st=state[i]||'';
+      let stroke=s.c,fill='#0e1620';
+      if(st==='ok'){fill='#0e2018';stroke='#4fe0bd';}
+      if(st==='fail'){fill='#201012';stroke='#ff6f6f';}
+      if(st==='run'){fill='#1b1420';stroke='#c08fd6';}
+      el('rect',{x,y,width:bw,height:h,rx:9,fill,stroke,'stroke-width':2},svg);
+      el('text',{x:x+bw/2,y:y+26,fill:stroke,'text-anchor':'middle','font-family':'monospace','font-size':14},svg).textContent=s.n;
+      const sub=st==='ok'?'✓ verified':st==='fail'?'✗ bad sig':st==='run'?'▶ running!':'';
+      el('text',{x:x+bw/2,y:y+44,fill:stroke,'text-anchor':'middle','font-size':11},svg).textContent=sub;
+      if(i<stages.length-1){const ax=x+bw,bx=x+bw+gap;
+        el('line',{x1:ax,y1:y+h/2,x2:bx,y2:y+h/2,stroke:'#223144','stroke-width':2},svg);
+        el('text',{x:(ax+bx)/2,y:y+h/2-6,fill:'#5c6c7c','text-anchor':'middle','font-size':9},svg).textContent='verify';}
+    });
+  }
+  draw([]);
+  function run(glitch){
+    const state=[];let i=0;
+    document.getElementById('boot-read').innerHTML=glitch?'Injecting a fault at the signature check…':'Verifying each stage against the ROM-rooted key…';
+    const iv=setInterval(()=>{
+      if(i>=stages.length){clearInterval(iv);
+        document.getElementById('boot-read').innerHTML=glitch?'⚡ <b>Glitch skipped the verify</b> — unsigned code now runs. Secure boot defeated → persistence.':'✅ All stages verified. Only signed code ran.';return;}
+      if(glitch&&i===2){state[i]='run';/* unsigned kernel runs */}
+      else state[i]='ok';
+      draw([...state]);i++;
+    },600);
+  }
+  document.getElementById('boot-run').onclick=()=>run(false);
+  document.getElementById('boot-glitch').onclick=()=>run(true);
+  document.getElementById('boot-reset').onclick=()=>{draw([]);document.getElementById('boot-read').innerHTML='Each stage verifies the next against a key rooted in ROM.';};
+})();
+
+/* ---- RF capture/replay ---- */
+(function(){
+  const svg=document.getElementById('rf-stage');if(!svg)return;let captured=null,mode='static';
+  function wave(seed){const a=[];for(let i=0;i<40;i++)a.push(((seed*9301+i*49297)%233280)/233280>0.5?1:0);return a;}
+  function draw(bits,color,label){
+    const y=70,bw=17,x0=20;
+    bits.forEach((b,i)=>{const x=x0+i*bw;const yy=b?y-24:y;
+      el('line',{x1:x,y1:yy,x2:x+bw,y2:yy,stroke:color,'stroke-width':2.5},svg);
+      if(i>0&&bits[i-1]!==b)el('line',{x1:x,y1:y,x2:x,y2:y-24,stroke:color,'stroke-width':2.5},svg);});
+    if(label)el('text',{x:x0,y:y+30,fill:color,'font-size':11,'font-family':'monospace'},svg).textContent=label;
+  }
+  function base(){svg.innerHTML='';}
+  base();
+  document.getElementById('rf-mode').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;mode=m;[...e.currentTarget.children].forEach(c=>c.classList.remove('on'));e.target.classList.add('on');});
+  document.getElementById('rf-cap').onclick=()=>{base();captured=wave(7);draw(captured,'#4fe0bd','captured transmission');document.getElementById('rf-read').innerHTML='Captured a packet. Now try <b>Replay</b>.';};
+  document.getElementById('rf-replay').onclick=()=>{
+    if(!captured){document.getElementById('rf-read').innerHTML='Capture something first.';return;}
+    base();draw(captured,'#4fe0bd','original');
+    if(mode==='static'){draw(captured.map(b=>b),'#ffbe5c','replay → ✅ accepted (static code)');
+      // shift down second wave
+      svg.lastChild.setAttribute('y',132);svg.querySelectorAll('line').forEach((l,i)=>{if(i>=captured.length){l.setAttribute('y1',+l.getAttribute('y1')+62);l.setAttribute('y2',+l.getAttribute('y2')+62);}});
+      document.getElementById('rf-read').innerHTML='<b>Static code</b>: the replay matches → device accepts it. Door opens. 🔓';}
+    else{const diff=wave(13);
+      // draw rejected
+      const y=132,bw=17,x0=20;diff.forEach((b,i)=>{const x=x0+i*bw;const yy=b?y-24:y;el('line',{x1:x,y1:yy,x2:x+bw,y2:yy,stroke:'#ff6f6f','stroke-width':2.5},svg);if(i>0&&diff[i-1]!==b)el('line',{x1:x,y1:y,x2:x,y2:y-24,stroke:'#ff6f6f','stroke-width':2.5},svg);});
+      el('text',{x:x0,y:y+30,fill:'#ff6f6f','font-size':11,'font-family':'monospace'},svg).textContent='device expected a NEW code → ❌ rejected';
+      document.getElementById('rf-read').innerHTML='<b>Rolling code</b>: the device already advanced its counter → your replay is stale and rejected.';}
+  };
+})();
+
+/* ---- BLE GATT explorer ---- */
+(function(){
+  const host=document.getElementById('gatt-stage');if(!host)return;
+  const services=[
+    {u:'0x1800 Generic Access',ch:[{u:'0x2A00 Device Name',p:'READ',v:'"SmartLock X1"'}]},
+    {u:'0xFFE0 Lock Service',ch:[
+      {u:'0xFFE1 Lock State',p:'READ/NOTIFY',v:'0x00 (locked)'},
+      {u:'0xFFE2 Unlock Cmd',p:'WRITE',v:'(write 0x01 to unlock)',action:true}]},
+    {u:'0x180F Battery',ch:[{u:'0x2A19 Battery Level',p:'READ',v:'84%'}]}
+  ];
+  host.innerHTML='';
+  services.forEach((s,si)=>{
+    const svc=document.createElement('div');
+    svc.style.cssText='background:#0e1620;border:1px solid #223144;border-radius:9px;margin:7px 0;overflow:hidden';
+    const head=document.createElement('div');
+    head.style.cssText='padding:10px 13px;cursor:pointer;display:flex;gap:8px;align-items:center;font-family:var(--mono);font-size:13px;color:#5aa0ff';
+    head.innerHTML='<span class="arrow">▸</span> '+s.u+' <span style="margin-left:auto;color:#5c6c7c;font-size:11px">'+s.ch.length+' char</span>';
+    const body=document.createElement('div');body.style.display='none';body.style.padding='0 13px 10px';
+    s.ch.forEach(c=>{
+      const row=document.createElement('div');
+      row.style.cssText='display:flex;gap:10px;align-items:center;padding:8px 10px;margin:5px 0;background:#0a0f16;border:1px solid #1b2635;border-radius:7px;font-family:var(--mono);font-size:12px';
+      row.innerHTML='<span style="color:#4fe0bd">'+c.u+'</span><span class="badge '+(c.p.includes('WRITE')?'w':'b')+'" style="margin:0">'+c.p+'</span><span style="color:#93a1b0;margin-left:auto">'+c.v+'</span>';
+      if(c.action){const b=document.createElement('button');b.className='btn d';b.style.cssText='margin-left:8px;padding:4px 10px;font-size:12px';b.textContent='Write 0x01';
+        b.onclick=(ev)=>{ev.stopPropagation();
+          document.getElementById('gatt-read').innerHTML='✍️ Wrote <b>0x01</b> to 0xFFE2 → Lock State flips to <b>0x01 (UNLOCKED)</b>. No auth was required. 🔓';
+          // flip state char display
+          body.querySelectorAll('span').forEach(sp=>{if(sp.textContent.includes('(locked)')){sp.textContent='0x01 (UNLOCKED)';sp.style.color='#ff6f6f';}});
+        };row.appendChild(b);}
+      body.appendChild(row);
+    });
+    head.onclick=()=>{const open=body.style.display==='block';body.style.display=open?'none':'block';head.querySelector('.arrow').textContent=open?'▸':'▾';};
+    svc.appendChild(head);svc.appendChild(body);host.appendChild(svc);
+  });
+})();
+
+/* ---- MQTT pub/sub ---- */
+(function(){
+  const svg=document.getElementById('mqtt-stage');if(!svg)return;
+  const bx=330,by=100; // broker center
+  let evil=false;
+  const subs=[{x:620,y:40,topic:'dev/+/temp',label:'Dashboard'},{x:620,y:150,topic:'dev/123/cmd',label:'Actuator'}];
+  function base(){
+    svg.innerHTML='';
+    // broker
+    el('rect',{x:bx-55,y:by-30,width:110,height:60,rx:10,fill:'#13202e',stroke:'#4fe0bd','stroke-width':2},svg);
+    el('text',{x:bx,y:by-3,fill:'#4fe0bd','text-anchor':'middle','font-family':'monospace','font-size':13},svg).textContent='BROKER';
+    el('text',{x:bx,y:by+16,fill:'#5c6c7c','text-anchor':'middle','font-size':10},svg).textContent='routes by topic';
+    // publisher
+    el('rect',{x:30,y:by-25,width:100,height:50,rx:9,fill:'#0e1620',stroke:'#5aa0ff'},svg);
+    el('text',{x:80,y:by+4,fill:'#5aa0ff','text-anchor':'middle','font-family':'monospace','font-size':12},svg).textContent='Sensor';
+    el('line',{x1:130,y1:by,x2:bx-55,y2:by,stroke:'#223144','stroke-width':1.5},svg);
+    // subs
+    subs.forEach(s=>{el('rect',{x:s.x,y:s.y-20,width:120,height:44,rx:9,fill:'#0e1620',stroke:'#c08fd6'},svg);
+      el('text',{x:s.x+60,y:s.y-1,fill:'#c08fd6','text-anchor':'middle','font-family':'monospace','font-size':12},svg).textContent=s.label;
+      el('text',{x:s.x+60,y:s.y+15,fill:'#5c6c7c','text-anchor':'middle','font-size':9},svg).textContent=s.topic;
+      el('line',{x1:bx+55,y1:by,x2:s.x,y2:s.y,stroke:'#223144','stroke-width':1.5},svg);});
+    if(evil){el('rect',{x:620,y:200,width:120,height:44,rx:9,fill:'#1b1011',stroke:'#ff6f6f'},svg);
+      el('text',{x:680,y:219,fill:'#ff6f6f','text-anchor':'middle','font-family':'monospace','font-size':12},svg).textContent='☠ Attacker';
+      el('text',{x:680,y:235,fill:'#ff6f6f','text-anchor':'middle','font-size':9},svg).textContent='sub #  (all)';
+      el('line',{x1:bx+55,y1:by,x2:620,y2:222,stroke:'#ff6f6f','stroke-width':1.5,'stroke-dasharray':'4 3'},svg);}
+  }
+  base();
+  function pulse(x1,y1,x2,y2,color,txt){
+    const dot=el('circle',{cx:x1,cy:y1,r:6,fill:color},svg);
+    if(txt){const t=el('text',{x:x1,y:y1-10,fill:color,'font-size':10,'font-family':'monospace'},svg);t.textContent=txt;
+      t.animate([{opacity:1},{opacity:0}],{duration:1400});}
+    dot.animate([{transform:'translate(0,0)'},{transform:'translate('+(x2-x1)+'px,'+(y2-y1)+'px)'}],{duration:1200,easing:'ease-in-out'}).onfinish=()=>dot.remove();
+  }
+  document.getElementById('mqtt-pub').onclick=()=>{base();
+    pulse(130,by,bx,by,'#5aa0ff','dev/123/temp');
+    setTimeout(()=>{pulse(bx,by,subs[0].x,subs[0].y,'#5aa0ff');if(evil)pulse(bx,by,680,222,'#ff6f6f');},1100);
+    document.getElementById('mqtt-read').innerHTML='Sensor publishes <b>dev/123/temp</b> → broker routes to matching subscribers'+(evil?' <b style="color:#ff6f6f">and the attacker (# matches it too)</b>':'')+'.';};
+  document.getElementById('mqtt-evil').onclick=()=>{evil=!evil;base();
+    document.getElementById('mqtt-read').innerHTML=evil?'☠ Attacker subscribed to <b>#</b> — the multi-level wildcard. It now receives <b>every message on every topic</b>.':'Attacker removed.';};
+  document.getElementById('mqtt-cmd').onclick=()=>{base();
+    pulse(680,222,bx,by,'#ff6f6f','pub dev/123/cmd {unlock}');
+    setTimeout(()=>pulse(bx,by,subs[1].x,subs[1].y,'#ff6f6f'),1100);
+    document.getElementById('mqtt-read').innerHTML='☠ With no ACL, the attacker can also <b>publish</b> — injecting <b>dev/123/cmd {"unlock":1}</b> to the actuator. 🔓';};
+})();
+</script>
+</body>
+</html>
