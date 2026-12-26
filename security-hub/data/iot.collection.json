@@ -1,0 +1,392 @@
+{
+  "$schema_version": "1.0",
+  "collection_id": "iot-security-testing",
+  "title": "IoT Security Testing",
+  "subtitle": "Embedded & Connected Device Penetration Testing",
+  "description": "An original, multi-module educational collection covering the full Internet-of-Things penetration-testing domain: hardware interfaces, firmware, radio, network and application layers, plus defensive remediation. Written for beginners through experienced professionals.",
+  "subject": "IoT / Embedded / Hardware Security",
+  "audience": [
+    "beginner",
+    "intermediate",
+    "professional"
+  ],
+  "license": "CC-BY-4.0 (content), MIT (code snippets)",
+  "schema_notes": "Field names are SSG-agnostic. For Jekyll, place modules under a `_modules` collection and map `order`->`order`, `title`->`title`. For Hugo, map front-matter to archetypes. For Eleventy, consume collection.json directly.",
+  "source_attribution": {
+    "primary_reference": "Chantzis, Stais, Calder\u00f3n, Deirmentzoglou, Woods \u2014 Practical IoT Hacking: The Definitive Guide to Attacking the Internet of Things (No Starch Press, 2021)",
+    "attribution_statement": "This collection is ORIGINAL educational material. It is informed by the scope and domain of the referenced book but reproduces none of its text, tables, diagrams, or chapter structure. Where a claim derives from the domain generally it is written in original words; independently researched or author-added material is not attributed to the book.",
+    "derivation": "domain-scope-only"
+  },
+  "learning_areas": [
+    {
+      "id": 1,
+      "slug": "foundations",
+      "title": "Foundations",
+      "modules": [
+        "M01",
+        "M02",
+        "M03"
+      ]
+    },
+    {
+      "id": 2,
+      "slug": "hardware-interfaces",
+      "title": "Hardware Interfaces",
+      "modules": [
+        "M04",
+        "M05",
+        "M06",
+        "M07"
+      ]
+    },
+    {
+      "id": 3,
+      "slug": "advanced-hardware",
+      "title": "Advanced Hardware Attacks",
+      "modules": [
+        "M08"
+      ]
+    },
+    {
+      "id": 4,
+      "slug": "firmware",
+      "title": "Firmware",
+      "modules": [
+        "M09",
+        "M10",
+        "M11",
+        "M12"
+      ]
+    },
+    {
+      "id": 5,
+      "slug": "radio-wireless",
+      "title": "Radio & Wireless",
+      "modules": [
+        "M13",
+        "M14",
+        "M15"
+      ]
+    },
+    {
+      "id": 6,
+      "slug": "network-applications",
+      "title": "Network & Applications",
+      "modules": [
+        "M16",
+        "M17",
+        "M18"
+      ]
+    },
+    {
+      "id": 7,
+      "slug": "defense-reference",
+      "title": "Defense & Reference",
+      "modules": [
+        "M19"
+      ]
+    }
+  ],
+  "modules": [
+    {
+      "id": "M01",
+      "order": 1,
+      "slug": "iot-attack-surface",
+      "title": "The IoT Attack Surface & Ecosystem",
+      "area_id": 1,
+      "difficulty": "beginner",
+      "prerequisites": [],
+      "anchor": "index.html#M01"
+    },
+    {
+      "id": "M02",
+      "order": 2,
+      "slug": "methodology-threat-modeling",
+      "title": "Assessment Methodology & Threat Modeling",
+      "area_id": 1,
+      "difficulty": "beginner",
+      "prerequisites": [
+        "M01"
+      ],
+      "anchor": "index.html#M02"
+    },
+    {
+      "id": "M03",
+      "order": 3,
+      "slug": "recon-enumeration",
+      "title": "Reconnaissance & Enumeration",
+      "area_id": 1,
+      "difficulty": "beginner",
+      "prerequisites": [
+        "M02"
+      ],
+      "anchor": "index.html#M03"
+    },
+    {
+      "id": "M04",
+      "order": 4,
+      "slug": "teardown-interface-id",
+      "title": "PCB Teardown & Interface Identification",
+      "area_id": 2,
+      "difficulty": "beginner",
+      "prerequisites": [
+        "M03"
+      ],
+      "anchor": "index.html#M04"
+    },
+    {
+      "id": "M05",
+      "order": 5,
+      "slug": "uart",
+      "title": "UART Serial Console",
+      "area_id": 2,
+      "difficulty": "beginner",
+      "prerequisites": [
+        "M04"
+      ],
+      "anchor": "index.html#M05"
+    },
+    {
+      "id": "M06",
+      "order": 6,
+      "slug": "jtag-swd",
+      "title": "JTAG & SWD Debug",
+      "area_id": 2,
+      "difficulty": "intermediate",
+      "prerequisites": [
+        "M04"
+      ],
+      "anchor": "index.html#M06"
+    },
+    {
+      "id": "M07",
+      "order": 7,
+      "slug": "spi-i2c",
+      "title": "SPI & I\u00b2C Memory Access",
+      "area_id": 2,
+      "difficulty": "intermediate",
+      "prerequisites": [
+        "M04"
+      ],
+      "anchor": "index.html#M07"
+    },
+    {
+      "id": "M08",
+      "order": 8,
+      "slug": "side-channel-fault-injection",
+      "title": "Side-Channel Analysis & Fault Injection",
+      "area_id": 3,
+      "difficulty": "advanced",
+      "prerequisites": [
+        "M06",
+        "M07"
+      ],
+      "anchor": "index.html#M08"
+    },
+    {
+      "id": "M09",
+      "order": 9,
+      "slug": "firmware-extraction",
+      "title": "Firmware Extraction",
+      "area_id": 4,
+      "difficulty": "beginner",
+      "prerequisites": [
+        "M05",
+        "M07"
+      ],
+      "anchor": "index.html#M09"
+    },
+    {
+      "id": "M10",
+      "order": 10,
+      "slug": "firmware-analysis-re",
+      "title": "Firmware Analysis & Reverse Engineering",
+      "area_id": 4,
+      "difficulty": "intermediate",
+      "prerequisites": [
+        "M09"
+      ],
+      "anchor": "index.html#M10"
+    },
+    {
+      "id": "M11",
+      "order": 11,
+      "slug": "firmware-emulation",
+      "title": "Firmware Emulation",
+      "area_id": 4,
+      "difficulty": "intermediate",
+      "prerequisites": [
+        "M10"
+      ],
+      "anchor": "index.html#M11"
+    },
+    {
+      "id": "M12",
+      "order": 12,
+      "slug": "secure-boot",
+      "title": "Secure Boot & Chain of Trust",
+      "area_id": 4,
+      "difficulty": "advanced",
+      "prerequisites": [
+        "M10"
+      ],
+      "anchor": "index.html#M12"
+    },
+    {
+      "id": "M13",
+      "order": 13,
+      "slug": "rf-sdr",
+      "title": "RF & SDR Fundamentals",
+      "area_id": 5,
+      "difficulty": "intermediate",
+      "prerequisites": [
+        "M03"
+      ],
+      "anchor": "index.html#M13"
+    },
+    {
+      "id": "M14",
+      "order": 14,
+      "slug": "bluetooth-le",
+      "title": "Bluetooth Low Energy",
+      "area_id": 5,
+      "difficulty": "intermediate",
+      "prerequisites": [
+        "M13"
+      ],
+      "anchor": "index.html#M14"
+    },
+    {
+      "id": "M15",
+      "order": 15,
+      "slug": "zigbee-zwave",
+      "title": "Zigbee & Z-Wave",
+      "area_id": 5,
+      "difficulty": "advanced",
+      "prerequisites": [
+        "M13"
+      ],
+      "anchor": "index.html#M15"
+    },
+    {
+      "id": "M16",
+      "order": 16,
+      "slug": "network-services",
+      "title": "Network Services",
+      "area_id": 6,
+      "difficulty": "beginner",
+      "prerequisites": [
+        "M03"
+      ],
+      "anchor": "index.html#M16"
+    },
+    {
+      "id": "M17",
+      "order": 17,
+      "slug": "web-mobile-cloud",
+      "title": "Web, Mobile & Cloud",
+      "area_id": 6,
+      "difficulty": "intermediate",
+      "prerequisites": [
+        "M16"
+      ],
+      "anchor": "index.html#M17"
+    },
+    {
+      "id": "M18",
+      "order": 18,
+      "slug": "iot-protocols",
+      "title": "IoT Protocols: MQTT, CoAP & UPnP",
+      "area_id": 6,
+      "difficulty": "intermediate",
+      "prerequisites": [
+        "M16"
+      ],
+      "anchor": "index.html#M18"
+    },
+    {
+      "id": "M19",
+      "order": 19,
+      "slug": "defense-remediation",
+      "title": "Defense & Remediation",
+      "area_id": 7,
+      "difficulty": "intermediate",
+      "prerequisites": [],
+      "anchor": "index.html#M19"
+    }
+  ],
+  "learning_paths": [
+    {
+      "id": "lp-beginner",
+      "title": "Beginner: Zero to First Device",
+      "modules": [
+        "M01",
+        "M02",
+        "M03",
+        "M04",
+        "M05",
+        "M09",
+        "M16"
+      ]
+    },
+    {
+      "id": "lp-hardware",
+      "title": "Hardware Deep Dive",
+      "modules": [
+        "M04",
+        "M05",
+        "M06",
+        "M07",
+        "M08",
+        "M12"
+      ]
+    },
+    {
+      "id": "lp-firmware",
+      "title": "Firmware & Reverse Engineering",
+      "modules": [
+        "M09",
+        "M10",
+        "M11",
+        "M12"
+      ]
+    },
+    {
+      "id": "lp-radio",
+      "title": "Wireless & Radio",
+      "modules": [
+        "M13",
+        "M14",
+        "M15"
+      ]
+    },
+    {
+      "id": "lp-appsec",
+      "title": "Network, Web & Cloud",
+      "modules": [
+        "M16",
+        "M17",
+        "M18"
+      ]
+    },
+    {
+      "id": "lp-pro-refresher",
+      "title": "Professional Refresher (all areas, condensed)",
+      "modules": [
+        "M02",
+        "M05",
+        "M06",
+        "M08",
+        "M10",
+        "M12",
+        "M14",
+        "M17",
+        "M19"
+      ]
+    }
+  ],
+  "glossary_file": "glossary.md",
+  "search_index_file": "search-index.json",
+  "delivery_model": "single-page-interactive",
+  "delivery_note": "Primary deliverable is the self-contained interactive index.html; each module is an anchor section (#M01..#M19). Metadata docs (glossary.md, learning-paths.md, 00-overview.md) accompany it. A split-per-file Markdown version for multi-page SSGs can be generated from this manifest on request."
+}

@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hardware Hacking — Interactive Field Hub</title>
+<meta name="description" content="Interactive hardware security: power side-channel (DPA/CPA) and fault injection (voltage/clock/EM glitching) with live labs. Original material for beginners and professionals.">
+<link rel="stylesheet" href="../assets/core.css">
+</head>
+<body>
+<div id="prog"></div>
+<a class="backhub" href="../index.html" style="position:fixed;left:14px;bottom:14px;z-index:60;background:#121a24;border:1px solid #223144;color:#93a1b0;border-radius:8px;padding:7px 12px;font:13px system-ui;text-decoration:none">← Security Hub</a>
+<div class="topbar"><b id="topTitle"></b><input class="search" id="searchM" placeholder="Search…"></div>
+<div class="wrap">
+<aside>
+  <div class="brand">
+    <svg width="32" height="32" viewBox="0 0 48 48" fill="none"><rect x="12" y="12" width="24" height="24" rx="2" stroke="#4fe0bd" stroke-width="2"/><path d="M12 18H6M12 24H6M12 30H6M42 18h-6M42 24h-6M42 30h-6M18 12V6M24 12V6M30 12V6M18 42v-6M24 42v-6M30 42v-6" stroke="#5aa0ff" stroke-width="2" stroke-linecap="round"/><path d="M20 24l3 4 5-8" stroke="#ffbe5c" stroke-width="2"/></svg>
+    <div><b id="brandTitle"></b><span id="brandSub"></span></div>
+  </div>
+  <a class="backhub" href="../index.html">← All domains</a>
+  <input class="search" id="search" placeholder="🔍 Search modules & terms…">
+  <nav id="nav"></nav>
+</aside>
+<main>
+  <div class="hero reveal" id="top"><canvas id="heroCanvas"></canvas><div class="inner">
+    <div class="tags" id="heroTags"></div>
+    <h1 id="heroTitle"></h1>
+    <p id="heroLead"></p>
+    <div class="quickstats" id="heroStats"></div>
+  </div></div>
+  <div class="nores" id="nores">No modules match your search.</div>
+  <div id="content"></div>
+</main>
+</div>
+<div id="pop"><span class="x" onclick="document.getElementById('pop').style.display='none'">✕</span><div id="popbody"></div></div>
+<button class="backtop" id="backtop">↑</button>
+<footer><p><b>Hardware Hacking — Interactive Field Hub.</b> Original educational material on embedded hardware attacks (side-channel & fault injection). Not a reproduction of any book. For authorized research on devices you own. Free to fork & host.</p></footer>
+
+<script>
+window.SITE = {
+ brandIcon:"🔬", brandTitle:"Hardware Hacking Hub", brandSub:"breaking embedded with physics",
+ heroTags:[{t:"Interactive",k:"g"},{t:"Intermediate → Pro",k:"b"},{t:"Lab equipment required"}],
+ heroTitleHTML:'When crypto is solid,<br>attack the <span class="hl">silicon</span>.',
+ heroLead:"The algorithm may be perfect, but the chip running it leaks power and bends under a glitch. Recover an AES key byte by watching power consumption, and skip a security check by timing a voltage glitch to a single instruction. Build the intuition here, then take it to the bench.",
+ stats:[{n:"12",l:"modules"},{n:"5",l:"areas"},{n:"3",l:"live labs"}],
+ areas:[
+  {id:1,label:"Embedded Foundations"},
+  {id:2,label:"Interfaces & Extraction"},
+  {id:3,label:"Side-Channel Analysis"},
+  {id:4,label:"Fault Injection"},
+  {id:5,label:"Defense & Tooling"}
+ ],
+ glossary:{
+  "side-channel":"Leaking secrets through physical measurements (power, EM, timing, sound) instead of breaking the algorithm.",
+  "dpa":"Differential Power Analysis — statistically correlates many power traces with a leakage model to recover a key one byte at a time.",
+  "cpa":"Correlation Power Analysis — a refined DPA using Pearson correlation between predicted (e.g. Hamming-weight) and measured power.",
+  "spa":"Simple Power Analysis — reading secrets directly from the shape of a single/few power traces (e.g. square-and-multiply in RSA).",
+  "leakage model":"A function predicting power from data, usually Hamming weight (bits set) or Hamming distance (bits flipped).",
+  "hamming weight":"The number of 1-bits in a value. CMOS power roughly tracks it, which is why it's the default leakage model.",
+  "fault injection":"Deliberately disturbing a chip (voltage/clock/EM/laser) at a precise instant to corrupt computation — e.g. skip a check.",
+  "voltage glitch":"Briefly dropping/spiking the supply voltage to cause a single instruction to misexecute.",
+  "clock glitch":"Inserting a too-fast or malformed clock edge so an instruction is fetched/latched incorrectly.",
+  "emfi":"Electromagnetic Fault Injection — a localized EM pulse from a coil induces faults without electrical contact.",
+  "glitch width":"How long the glitch lasts; with offset, one of the two parameters you sweep to find a successful fault.",
+  "glitch offset":"The delay from a trigger to the glitch — tuning it aligns the disturbance with the target instruction.",
+  "chipwhisperer":"An open-source capture+glitch platform (NewAE) that made SCA and FI accessible and reproducible.",
+  "decapsulation":"Chemically/mechanically removing a chip's package to expose the die for optical/EM/laser attacks or inspection.",
+  "rdp":"Read-out protection — a lock bit blocking debug reads of flash; a frequent glitch target.",
+  "trigger":"A signal (I/O edge, pattern) marking when the target starts the sensitive operation, so you capture/glitch at the right moment."
+ },
+ modules:[
+ /* Foundations */
+ {id:"H01",area:1,title:"Embedded Architecture & Memory",diff:"int",
+  tags:["mcu","soc","memory","harvard"],tools:["datasheets"],
+  body:`<p class="lead"><b>Beginner:</b> Before attacking a chip, know its shape: core (ARM Cortex-M, RISC-V…), on-chip flash & RAM, peripherals, and how the boot ROM brings it up. The datasheet and reference manual are the real map.</p>
+  <ul><li>Flat or segmented address space; where flash, RAM, and MMIO live.</li>
+  <li>Boot ROM → bootloader → application, and the security state at each step.</li>
+  <li>Debug (SWD/JTAG), `+T('rdp','read-out protection')+`, and option/fuse bytes.</li></ul>
+  <div class="note">Side-channel and fault attacks are precise — you need to know <em>which</em> instruction or operation to target. That begins with understanding the architecture and locating the sensitive code.</div>`,
+  quiz:{q:"Why read the reference manual before a glitch campaign?",opts:[
+   {t:"To know where sensitive code/operations run so you can target them",c:true,e:"Correct — precision needs a map."},
+   {t:"To find the retail price",c:false,e:"Irrelevant to the attack."},
+   {t:"Glitching needs no target knowledge",c:false,e:"It needs a lot — timing is everything."}]},
+  revise:["Know core, memory map, boot flow","Locate the sensitive operation","Note RDP & fuse/option bytes","Datasheet = the map"]},
+ {id:"H02",area:1,title:"Identifying & Tapping Interfaces",diff:"beg",
+  tags:["teardown","interfaces","probing"],tools:["multimeter","logic analyzer","microscope"],
+  body:`<p class="lead"><b>Beginner:</b> Shared with the <a href="../iot/index.html">IoT track</a>: open the device, read the chips, and find debug/memory interfaces. Here the goal is often a <b>trigger point</b> and clean access for measurement or glitching.</p>
+  <p>Key additions for hardware attacks:</p>
+  <ul><li>A clean power rail to <b>measure</b> (insert a shunt) or <b>glitch</b> (switch/inject).</li>
+  <li>A `+T('trigger')+` signal — an I/O that toggles when the target starts the sensitive op.</li>
+  <li>Physical access to the die for EM/optical work (`+T('decapsulation')+`).</li></ul>
+  <div class="note">For interface identification mechanics (UART/JTAG/SPI/I²C discovery, the multimeter dance), see the IoT track — it's the same skill set.</div>`,
+  quiz:{q:"For a power side-channel measurement you primarily need:",opts:[
+   {t:"Access to the power rail (e.g. via a shunt resistor) and a trigger",c:true,e:"Correct — measure current + know when to look."},
+   {t:"The device's WiFi password",c:false,e:"Unrelated."},
+   {t:"A decompiler only",c:false,e:"That's for firmware RE."}]},
+  revise:["Find debug + memory (see IoT)","Get a measurable/glitchable power rail","Establish a trigger signal","Decap for EM/optical access"]},
+ /* Interfaces/extraction */
+ {id:"H03",area:2,title:"Bus & Debug Recap",diff:"beg",
+  tags:["uart","spi","i2c","jtag","swd"],tools:["OpenOCD","flashrom","logic analyzer"],
+  body:`<p class="lead"><b>Beginner:</b> The buses (UART, SPI, I²C, JTAG/SWD) are covered interactively in the <a href="../iot/index.html">IoT track</a> with live animations. Here's the one-line role of each for hardware attacks.</p>
+  <table><tr><th>Interface</th><th>Attack relevance</th></tr>
+  <tr><td>UART</td><td>console/bootloader → secrets, control</td></tr>
+  <tr><td>JTAG/SWD</td><td>halt core, dump RAM/flash (unless RDP)</td></tr>
+  <tr><td>SPI/I²C</td><td>read external flash/EEPROM directly</td></tr></table>
+  <div class="note">👉 For the interactive UART/SPI/I²C/JTAG labs, visit the <a href="../iot/index.html">IoT Security track</a>. This track focuses on what you do when those are <em>locked</em>: measure and glitch.</div>`,
+  quiz:{q:"When JTAG is locked by RDP, hardware attackers pivot to:",opts:[
+   {t:"Side-channel or fault injection",c:true,e:"Correct — attack the physics instead."},
+   {t:"Giving up",c:false,e:"Not yet — SCA/FI remain."},
+   {t:"Guessing the password in the UI",c:false,e:"There may be no UI."}]},
+  revise:["Buses: see IoT track labs","UART/JTAG/SPI = access when open","Locked? → measure & glitch"]},
+ {id:"H04",area:2,title:"Debug Locks & Extraction",diff:"int",
+  tags:["rdp","extraction","bootrom","dump"],tools:["OpenOCD","flashrom","hot air"],
+  body:`<p class="lead"><b>Beginner:</b> Vendors lock debug with `+T('rdp','RDP/CRP')+`. Your job is to get firmware anyway.</p>
+  <div class="flow">
+   <div class="step"><span class="n">1</span><b>Debug read</b><small>if unlocked</small></div>
+   <div class="step"><span class="n">2</span><b>External flash</b><small>SPI/I²C dump</small></div>
+   <div class="step"><span class="n">3</span><b>Bootrom quirks</b><small>partial-unlock / RAM loader</small></div>
+   <div class="step"><span class="n">4</span><b>Glitch RDP</b><small>fault the lock check</small></div>
+   <div class="step"><span class="n">5</span><b>Chip-off</b><small>desolder & socket</small></div>
+  </div>
+  <div class="note danger">A famous class of attacks glitches the RDP/debug-enable check at boot so the chip re-enables debug or lets a RAM loader exfiltrate flash — turning a locked part into an open book.</div>`,
+  quiz:{q:"A common fault-injection goal on a locked MCU is to:",opts:[
+   {t:"Skip the RDP/debug-lock check so flash becomes readable",c:true,e:"Correct — fault the lock enforcement."},
+   {t:"Increase clock speed permanently",c:false,e:"Not the goal."},
+   {t:"Charge the battery",c:false,e:"Unrelated."}]},
+  revise:["RDP blocks debug reads","Try external flash first","Bootrom RAM-loader tricks","Glitch the lock check; chip-off last"]},
+ /* Side channel */
+ {id:"H05",area:3,title:"Side-Channel Foundations",diff:"int",
+  tags:["side-channel","leakage","power","em","hamming weight"],tools:["oscilloscope","shunt","ChipWhisperer"],
+  body:`<p class="lead"><b>Beginner:</b> CMOS logic draws more current when more bits flip. So the power a chip uses <em>depends on the data it's processing</em> — including secret keys. That dependence is the `+T('leakage model','leak')+`.</p>
+  <p>The default model is `+T('hamming weight','Hamming weight')+` (number of 1-bits) or Hamming distance (bits flipped between states). Measure current across a tiny shunt resistor (or EM with a near-field probe), triggered at the right moment.</p>
+  <div class="note">Key idea: a single trace rarely reveals the key, but <b>thousands of traces + statistics</b> turn a faint data-dependent leak into certainty.</div>`,
+  quiz:{q:"Why does CMOS power consumption leak data?",opts:[
+   {t:"Current scales with the number of bits switching",c:true,e:"Correct — switching activity ∝ Hamming weight/distance."},
+   {t:"The CPU logs its registers to disk",c:false,e:"No such logging."},
+   {t:"Because of WiFi interference",c:false,e:"Not the mechanism."}]},
+  revise:["CMOS power ∝ bits switching","Model: Hamming weight/distance","Measure via shunt or EM probe","Statistics over many traces"]},
+ {id:"H06",area:3,title:"SPA & Timing Attacks",diff:"int",
+  tags:["spa","timing","rsa","branch"],tools:["oscilloscope","ChipWhisperer"],
+  body:`<p class="lead"><b>Beginner:</b> Sometimes you don't need statistics — the secret is visible in the <em>shape</em> of one trace or the <em>time</em> an operation takes.</p>
+  <ul><li><b>`+T('spa','SPA')+`</b>: in a naive RSA square-and-multiply, a "multiply" step (key bit = 1) looks different from a bare "square" (bit = 0) — read the exponent straight off the trace.</li>
+  <li><b>Timing</b>: a <code>memcmp</code> that returns early leaks how many bytes of a password/MAC matched — byte-by-byte recovery.</li></ul>
+  <div class="note">Fix for both: make the operation <b>constant-time</b> and data-independent, so neither shape nor duration depends on secrets.</div>`,
+  quiz:{q:"An early-returning memcmp on a secret enables:",opts:[
+   {t:"Timing-based byte-by-byte recovery",c:true,e:"Correct — matched length leaks via time."},
+   {t:"Nothing, memcmp is safe",c:false,e:"Non-constant-time compare leaks."},
+   {t:"A buffer overflow",c:false,e:"Different bug class."}]},
+  revise:["SPA = read secret from one trace's shape","Timing leaks comparison progress","RSA square-and-multiply is classic SPA","Fix = constant-time code"]},
+ {id:"H07",area:3,title:"DPA / CPA — Key Recovery",diff:"adv",
+  tags:["dpa","cpa","correlation","aes","key"],tools:["ChipWhisperer","numpy","oscilloscope"],
+  body:`<p class="lead"><b>Beginner:</b> The crown jewel. You capture power during (say) AES, then for each possible value of one key byte you <em>predict</em> the power (via Hamming weight of an intermediate) and `+T('cpa','correlate')+` the prediction with the measurements. The right guess correlates best — a clear spike.</p>
+  <h4>Watch the correct key byte emerge from noise</h4>
+  <div class="widget">
+    <div class="wtitle"><b>Live: CPA key-byte recovery</b><span>add traces and watch the correct guess spike</span><span class="live">interactive</span></div>
+    <svg class="stage" id="dpa-stage" viewBox="0 0 760 210"></svg>
+    <div class="ctl"><input type="range" min="5" max="100" value="10" id="dpa-range" style="flex:1"><span class="readout" id="dpa-read" style="margin:0;min-width:230px"></span></div>
+  </div>
+  <div class="note">You attack <b>one byte at a time</b> (16 small problems, not one 2¹²⁸ problem) — that divide-and-conquer is what makes DPA devastating against unprotected implementations.</div>`,
+  quiz:{q:"Why is DPA/CPA so powerful against unprotected AES?",opts:[
+   {t:"It recovers the key one byte at a time, not 2¹²⁸ at once",c:true,e:"Correct — divide and conquer per byte."},
+   {t:"It factors large primes",c:false,e:"That's RSA math, unrelated."},
+   {t:"It needs only one trace always",c:false,e:"It typically needs many traces."}]},
+  revise:["Predict power via Hamming weight","Correlate guess vs measured traces","Correct byte spikes above noise","One byte at a time = feasible"]},
+ /* Fault injection */
+ {id:"H08",area:4,title:"Fault Injection Foundations",diff:"int",
+  tags:["fault injection","glitch","fault model"],tools:["ChipWhisperer","glitcher"],
+  body:`<p class="lead"><b>Beginner:</b> `+T('fault injection','Fault injection')+` deliberately pushes a chip outside spec for a moment so it makes a mistake — skips an instruction, corrupts a compare, flips a bit — at a time you choose.</p>
+  <table><tr><th>Fault model</th><th>Effect you exploit</th></tr>
+  <tr><td>Instruction skip</td><td>bypass a check / branch</td></tr>
+  <tr><td>Data corruption</td><td>break crypto (DFA), flip a flag</td></tr>
+  <tr><td>Control-flow change</td><td>jump into privileged path</td></tr></table>
+  <div class="note">A single skipped "if (!authorized) reject;" is often all it takes. The art is hitting <em>that</em> instruction reliably.</div>`,
+  quiz:{q:"The most prized fault-injection effect for bypassing security checks is:",opts:[
+   {t:"Instruction skip",c:true,e:"Correct — skip the reject/verify."},
+   {t:"Higher battery voltage",c:false,e:"Not an effect you exploit."},
+   {t:"Slower clock forever",c:false,e:"Not a fault model."}]},
+  revise:["Push chip out of spec briefly","Skip/corrupt/redirect execution","One skipped check can be enough","Reliability = the hard part"]},
+ {id:"H09",area:4,title:"Voltage & Clock Glitching",diff:"adv",
+  tags:["voltage glitch","clock glitch","timing","sweep"],tools:["ChipWhisperer","crowbar glitcher","FPGA"],
+  body:`<p class="lead"><b>Beginner:</b> The two cheapest glitches: briefly crowbar the supply (`+T('voltage glitch','voltage')+`) or inject a malformed edge (`+T('clock glitch','clock')+`). Both corrupt the one instruction executing at that instant — if you time it right.</p>
+  <h4>Sweep the glitch to find the sweet spot</h4>
+  <div class="widget">
+    <div class="wtitle"><b>Live: glitch timing sweep</b><span>move the glitch along the instruction stream</span><span class="live">interactive</span></div>
+    <svg class="stage" id="glitch-stage" viewBox="0 0 760 180"></svg>
+    <div class="ctl"><input type="range" min="0" max="100" value="20" id="glitch-range" style="flex:1"><span class="readout" id="glitch-read" style="margin:0;min-width:230px"></span></div>
+  </div>
+  <div class="note warn">You sweep two parameters — `+T('glitch offset','offset')+` (when) and `+T('glitch width','width')+` (how long) — often thousands of attempts, logging crash / no-effect / <b>success</b>. A stable `+T('trigger')+` is essential.</div>`,
+  quiz:{q:"The two parameters you primarily sweep in a glitch campaign are:",opts:[
+   {t:"Offset (timing) and width (duration)",c:true,e:"Correct — when and how long."},
+   {t:"Color and brightness",c:false,e:"Not glitch parameters."},
+   {t:"IP address and port",c:false,e:"Network, not FI."}]},
+  revise:["Voltage crowbar or clock edge","Corrupts the live instruction","Sweep offset × width","Need a stable trigger"]},
+ {id:"H10",area:4,title:"EMFI, Optical & Target Selection",diff:"adv",
+  tags:["emfi","optical","laser","decapsulation"],tools:["EM pulse coil","laser station","decap kit"],
+  body:`<p class="lead"><b>Beginner:</b> Fancier fault tools trade cost for precision and locality.</p>
+  <ul><li><b>`+T('emfi','EMFI')+`</b>: a coil pulses a localized EM field — no electrical contact, and you can scan the die surface for a susceptible spot.</li>
+  <li><b>Optical/laser</b>: on a `+T('decapsulation','decapped')+` die, a laser flips specific transistors — extremely precise, expensive.</li>
+  <li><b>Target selection</b>: combine with SCA — the power trace tells you <em>when</em> the check runs, giving your glitch its trigger offset.</li></ul>
+  <div class="note">SCA + FI are complementary: measure to learn <em>when</em>, then glitch to change <em>what</em> happens then.</div>`,
+  quiz:{q:"How do SCA and FI complement each other?",opts:[
+   {t:"SCA reveals when the sensitive op runs; FI then glitches that moment",c:true,e:"Correct — measurement informs timing."},
+   {t:"They can't be combined",c:false,e:"They're frequently combined."},
+   {t:"FI decrypts; SCA encrypts",c:false,e:"Neither statement is right."}]},
+  revise:["EMFI = contactless, scannable","Laser = precise, decap needed","Use SCA to time the glitch","Measure when → glitch what"]},
+ /* Defense */
+ {id:"H11",area:5,title:"Countermeasures",diff:"int",
+  tags:["countermeasures","masking","redundancy","defense"],tools:["—"],
+  body:`<p class="lead"><b>Beginner:</b> How silicon fights back against SCA and FI.</p>
+  <table><tr><th>Attack</th><th>Countermeasure</th></tr>
+  <tr><td>DPA/CPA</td><td>masking (randomize intermediates), hiding (balanced logic, noise, shuffling)</td></tr>
+  <tr><td>SPA/timing</td><td>constant-time, data-independent code</td></tr>
+  <tr><td>Glitch</td><td>redundant checks, random delays, glitch/voltage/clock sensors, double-execution</td></tr>
+  <tr><td>Flash read</td><td>encrypted flash, secure element, max RDP + anti-rollback</td></tr></table>
+  <div class="note">None of these are absolute — they raise the number of traces or glitch attempts required. Security is economic: push the cost beyond the attacker's budget.</div>`,
+  quiz:{q:"Masking defends primarily against:",opts:[
+   {t:"DPA/CPA (by randomizing intermediate values)",c:true,e:"Correct — breaks the power↔data correlation."},
+   {t:"Buffer overflows",c:false,e:"Software bug class."},
+   {t:"Network sniffing",c:false,e:"Unrelated."}]},
+  revise:["Masking + hiding vs DPA","Constant-time vs SPA/timing","Redundancy/sensors vs glitch","Raise cost beyond budget"]},
+ {id:"H12",area:5,title:"Toolbox",diff:"beg",
+  tags:["toolbox","chipwhisperer","oscilloscope","reference"],tools:["ChipWhisperer","oscilloscope","EM probe","logic analyzer","glitcher"],
+  body:`<p class="lead"><b>Beginner:</b> The hardware-attack bench.</p>
+  <div class="g2 grid">
+   <div class="card accent"><h4 class="plain">Side-channel</h4><p><code>ChipWhisperer · oscilloscope + shunt · near-field EM probe · low-noise amp · numpy/scipy for correlation</code></p></div>
+   <div class="card blue"><h4 class="plain">Fault injection</h4><p><code>ChipWhisperer (crowbar) · FPGA glitcher · EMFI coil · XYZ stage · decap kit · laser station (advanced)</code></p></div>
+  </div>
+  <div class="note">`+T('chipwhisperer','ChipWhisperer')+` (open hardware + tutorials) is the single best on-ramp: capture, glitch, and reproduce published attacks on a cheap target board.</div>`,
+  quiz:{q:"Best accessible platform to learn SCA and FI hands-on?",opts:[
+   {t:"ChipWhisperer (open-source capture + glitch)",c:true,e:"Correct — the standard learning platform."},
+   {t:"A web browser alone",c:false,e:"You need measurement hardware."},
+   {t:"A multimeter only",c:false,e:"Too slow for traces/glitches."}]},
+  revise:["SCA: scope/shunt/EM + stats","FI: glitcher/EMFI/laser + stage","ChipWhisperer = best on-ramp","Reproduce known attacks first"]}
+ ],
+ widgets:{
+  dpa:function(){
+   const svg=document.getElementById('dpa-stage');if(!svg)return;const range=document.getElementById('dpa-range');
+   const N=16, correct=11;
+   function draw(traces){svg.innerHTML='';const W=760,H=210,bw=40,gap=6,x0=20;
+    // correlation: correct grows toward ~0.9 with traces; others noise ~ scale/sqrt(traces)
+    const noise=0.65/Math.sqrt(traces/5);
+    let peakClear=false;
+    for(let i=0;i<N;i++){
+      let corr;
+      if(i===correct) corr=Math.min(0.92,0.3+0.62*(1-Math.exp(-traces/25)));
+      else corr=Math.abs(Math.sin(i*2.3+1)*noise);
+      const h=corr*150;const x=x0+i*(bw+gap);
+      const isPeak=i===correct;
+      el('rect',{x,y:H-25-h,width:bw,height:h,rx:3,fill:isPeak&&corr>0.55?'#4fe0bd':(isPeak?'#5aa0ff':'#2a3a4d')},svg);
+      el('text',{x:x+bw/2,y:H-10,fill:i===correct&&corr>0.55?'#4fe0bd':'#5c6c7c','text-anchor':'middle','font-size':9,'font-family':'monospace'},svg).textContent=i.toString(16).toUpperCase();
+      if(i===correct&&corr>0.6)peakClear=true;
+    }
+    el('line',{x1:x0,y1:H-25,x2:W-10,y2:H-25,stroke:'#223144'},svg);
+    el('text',{x:x0,y:18,fill:'#93a1b0','font-size':11,'font-family':'monospace'},svg).textContent='correlation per key-byte guess (0x00–0x0F)';
+    document.getElementById('dpa-read').innerHTML= peakClear
+      ? '<b>'+(traces*50)+'</b> traces → guess <b>0x0'+correct.toString(16).toUpperCase()+'</b> clearly wins. Key byte recovered.'
+      : '<b>'+(traces*50)+'</b> traces — correct guess still buried in noise. Add more.';
+   }
+   range.addEventListener('input',e=>draw(+e.target.value));draw(+range.value);
+  },
+  glitch:function(){
+   const svg=document.getElementById('glitch-stage');if(!svg)return;const range=document.getElementById('glitch-range');
+   // instruction lane; "check" instruction at 55-65% ; success if glitch lands there
+   function draw(pos){svg.innerHTML='';const W=760,laneY=70,x0=20,laneW=720;
+    // instruction blocks
+    const inss=[{t:'load',c:'#5aa0ff',a:0,b:18},{t:'load',c:'#5aa0ff',a:18,b:36},{t:'cmp',c:'#5aa0ff',a:36,b:54},{t:'check auth (branch)',c:'#ffbe5c',a:54,b:68},{t:'grant/deny',c:'#5aa0ff',a:68,b:86},{t:'...',c:'#5aa0ff',a:86,b:100}];
+    inss.forEach(ins=>{const x=x0+ins.a/100*laneW;const w=(ins.b-ins.a)/100*laneW;
+      el('rect',{x,y:laneY,width:w-3,height:40,rx:5,fill:'#0e1620',stroke:ins.c},svg);
+      el('text',{x:x+w/2,y:laneY+24,fill:ins.c,'text-anchor':'middle','font-size':11,'font-family':'monospace'},svg).textContent=ins.t;});
+    // glitch marker
+    const gx=x0+pos/100*laneW;
+    el('line',{x1:gx,y1:30,x2:gx,y2:130,stroke:'#ff6f6f','stroke-width':2,'stroke-dasharray':'4 3'},svg);
+    el('path',{d:'M'+(gx-7)+' 30 L'+gx+' 46 L'+(gx+7)+' 30 Z',fill:'#ff6f6f'},svg);
+    el('text',{x:gx,y:24,fill:'#ff6f6f','text-anchor':'middle','font-size':11},svg).textContent='⚡ glitch';
+    const hit=pos>=54&&pos<=68;
+    el('text',{x:x0,y:150,fill:hit?'#4fe0bd':'#93a1b0','font-size':12,'font-family':'monospace'},svg).textContent= hit?'✓ glitch landed on the auth check → branch skipped → ACCESS GRANTED 🔓':'no effect (or crash) — glitch missed the check';
+    document.getElementById('glitch-read').innerHTML= hit
+      ? '<b style="color:#4fe0bd">Success window!</b> offset '+pos+'% hits the check instruction.'
+      : 'offset <b>'+pos+'%</b> — keep sweeping toward the auth-check instruction.';
+   }
+   range.addEventListener('input',e=>draw(+e.target.value));draw(+range.value);
+  }
+ }
+};
+</script>
+<script src="../assets/core.js"></script>
+</body>
+</html>

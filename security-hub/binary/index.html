@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Binary Analysis — Interactive Field Hub</title>
+<meta name="description" content="Interactive binary analysis: explore the ELF format, compare linear vs recursive disassembly, watch a stack overflow hijack control, and step a symbolic-execution tree. Original material.">
+<link rel="stylesheet" href="../assets/core.css">
+</head>
+<body>
+<div id="prog"></div>
+<a class="backhub" href="../index.html" style="position:fixed;left:14px;bottom:14px;z-index:60;background:#121a24;border:1px solid #223144;color:#93a1b0;border-radius:8px;padding:7px 12px;font:13px system-ui;text-decoration:none">← Security Hub</a>
+<div class="topbar"><b id="topTitle"></b><input class="search" id="searchM" placeholder="Search…"></div>
+<div class="wrap">
+<aside>
+  <div class="brand">
+    <svg width="32" height="32" viewBox="0 0 48 48" fill="none"><rect x="9" y="7" width="30" height="34" rx="3" stroke="#4fe0bd" stroke-width="2"/><path d="M15 15h12M15 21h18M15 27h10M15 33h15" stroke="#5aa0ff" stroke-width="2" stroke-linecap="round"/><circle cx="33" cy="15" r="2" fill="#ffbe5c"/></svg>
+    <div><b id="brandTitle"></b><span id="brandSub"></span></div>
+  </div>
+  <a class="backhub" href="../index.html">← All domains</a>
+  <input class="search" id="search" placeholder="🔍 Search modules & terms…">
+  <nav id="nav"></nav>
+</aside>
+<main>
+  <div class="hero reveal" id="top"><canvas id="heroCanvas"></canvas><div class="inner">
+    <div class="tags" id="heroTags"></div>
+    <h1 id="heroTitle"></h1>
+    <p id="heroLead"></p>
+    <div class="quickstats" id="heroStats"></div>
+  </div></div>
+  <div class="nores" id="nores">No modules match your search.</div>
+  <div id="content"></div>
+</main>
+</div>
+<div id="pop"><span class="x" onclick="document.getElementById('pop').style.display='none'">✕</span><div id="popbody"></div></div>
+<button class="backtop" id="backtop">↑</button>
+<footer><p><b>Binary Analysis — Interactive Field Hub.</b> Original educational material on Linux binary analysis, instrumentation & disassembly. Not a reproduction of any book. Analyze only code you are authorized to. Free to fork & host.</p></footer>
+
+<script>
+window.SITE = {
+ brandIcon:"🧬", brandTitle:"Binary Analysis Hub", brandSub:"dissecting Linux binaries",
+ heroTags:[{t:"Interactive",k:"g"},{t:"Beginner → Pro",k:"b"},{t:"RE & instrumentation"}],
+ heroTitleHTML:'Take a binary <span class="hl">apart</span>,<br>byte by byte.',
+ heroLead:"Open up an ELF, see why linear sweep disassembly desyncs where recursive descent doesn't, watch a stack buffer overflow overwrite a return address and hijack control, and explore paths with symbolic execution. Intuition first — then go read the manuals.",
+ stats:[{n:"12",l:"modules"},{n:"6",l:"areas"},{n:"4",l:"live labs"}],
+ areas:[
+  {id:1,label:"Foundations"},
+  {id:2,label:"Static Analysis"},
+  {id:3,label:"Dynamic Analysis"},
+  {id:4,label:"Advanced Techniques"},
+  {id:5,label:"Exploitation Primitives"},
+  {id:6,label:"Reference"}
+ ],
+ glossary:{
+  "elf":"Executable and Linkable Format — the binary format for Linux executables, objects and shared libraries. Header + program headers (segments) + section headers (sections).",
+  "section":"A link-time view of an ELF (.text code, .data, .rodata, .bss, .symtab). Used by tools; not needed at runtime.",
+  "segment":"A load-time view (program headers) telling the loader which bytes to map and with what permissions. Runtime cares about segments.",
+  "plt":"Procedure Linkage Table — trampoline stubs used with the GOT to call dynamically-linked functions and enable lazy binding.",
+  "got":"Global Offset Table — a table of resolved addresses for external symbols; a classic hijack target (GOT overwrite).",
+  "linear sweep":"Disassembly that decodes instructions sequentially start to end. Fast, full coverage, but desyncs when data is mixed into code.",
+  "recursive descent":"Disassembly that follows control flow (calls/jumps). Resistant to inline data but can miss code reached only via indirect/computed jumps.",
+  "dbi":"Dynamic Binary Instrumentation — inserting analysis code into a program as it runs (Pin, DynamoRIO, Frida) without recompiling.",
+  "taint analysis":"Tracking how 'tainted' (attacker-controlled) data propagates through a program to find where it reaches dangerous sinks.",
+  "symbolic execution":"Running a program with symbolic (not concrete) inputs, accumulating path constraints an SMT solver solves to reach target states.",
+  "rop":"Return-Oriented Programming — chaining existing code snippets ending in 'ret' (gadgets) to run logic despite non-executable memory.",
+  "canary":"A random stack value checked before return; if an overflow changed it, the program aborts. Defeats naive stack smashing.",
+  "aslr":"Address Space Layout Randomization — randomizes memory layout so addresses can't be hardcoded; bypassed via leaks or non-randomized regions.",
+  "nx":"No-eXecute — marks data pages non-executable so injected shellcode on the stack won't run; motivates ROP.",
+  "gadget":"A short instruction sequence ending in 'ret' (or similar), chained in ROP to perform computation."
+ },
+ modules:[
+ /* Foundations */
+ {id:"B01",area:1,title:"ELF Format & the Compilation Pipeline",diff:"beg",
+  tags:["elf","sections","segments","compilation"],tools:["readelf","file","xxd"],
+  body:`<p class="lead"><b>Beginner:</b> Source → preprocess → compile → assemble → link → executable. That executable is an `+T('elf','ELF')+` file: a header plus two overlapping views of the same bytes — `+T('section','sections')+` (for tools) and `+T('segment','segments')+` (for the loader).</p>
+  <h4>Explore an ELF</h4>
+  <div class="widget">
+    <div class="wtitle"><b>Live: ELF anatomy</b><span>click a region to inspect it</span><span class="live">interactive</span></div>
+    <div id="elf-stage"></div>
+    <div class="readout" id="elf-read">An ELF begins with the magic bytes <code>7F 45 4C 46</code> ("\\x7fELF"). Click a region.</div>
+  </div>
+  <pre><span class="f">readelf</span> -h a.out      <span class="c"># ELF header</span>
+<span class="f">readelf</span> -S a.out      <span class="c"># sections (link view)</span>
+<span class="f">readelf</span> -l a.out      <span class="c"># segments (load view)</span></pre>`,
+  quiz:{q:"At runtime, which ELF view does the loader actually use?",opts:[
+   {t:"Segments (program headers)",c:true,e:"Correct — segments map bytes to memory with permissions."},
+   {t:"Sections (section headers)",c:false,e:"Sections are a link/tool-time view; strippable."},
+   {t:"The symbol table",c:false,e:"Helpful for analysis, not required to load."}]},
+  revise:["ELF = header + segments + sections","Sections for tools, segments for the loader","Magic: 7F 45 4C 46","readelf -h/-S/-l"]},
+ {id:"B02",area:1,title:"Linking, Loading, PLT & GOT",diff:"int",
+  tags:["linking","loading","plt","got","dynamic"],tools:["ldd","objdump -R","readelf -r"],
+  body:`<p class="lead"><b>Beginner:</b> Dynamically-linked programs don't contain libc; they resolve functions at runtime through two tables: the `+T('plt','PLT')+` (stubs) and the `+T('got','GOT')+` (resolved addresses).</p>
+  <div class="flow">
+   <div class="step"><span class="n">1</span><b>call printf@plt</b><small>jump to stub</small></div>
+   <div class="step"><span class="n">2</span><b>PLT → GOT</b><small>jump to GOT entry</small></div>
+   <div class="step"><span class="n">3</span><b>first call</b><small>resolver fills GOT</small></div>
+   <div class="step"><span class="n">4</span><b>next calls</b><small>straight to libc</small></div>
+  </div>
+  <div class="note danger">The GOT is writable and holds code pointers → a <b>GOT overwrite</b> redirects a library call to attacker-chosen code. A perennial exploitation primitive.</div>`,
+  quiz:{q:"Why is the GOT a classic exploitation target?",opts:[
+   {t:"It's a writable table of code pointers",c:true,e:"Correct — overwrite an entry to hijack a call."},
+   {t:"It stores the user's password",c:false,e:"It stores resolved symbol addresses."},
+   {t:"It is executable code",c:false,e:"It's data (pointers), not code."}]},
+  revise:["Dynamic linking via PLT+GOT","Lazy binding resolves on first call","GOT is writable code pointers","GOT overwrite = control hijack"]},
+ /* Static */
+ {id:"B03",area:2,title:"Disassembly: Linear vs Recursive",diff:"int",
+  tags:["disassembly","linear sweep","recursive descent"],tools:["objdump","Ghidra","radare2"],
+  body:`<p class="lead"><b>Beginner:</b> Turning bytes back into instructions has two strategies, and they disagree exactly where it matters — around data mixed into code.</p>
+  <div class="widget">
+    <div class="wtitle"><b>Live: linear sweep vs recursive descent</b><span>see how inline data desyncs linear sweep</span><span class="live">interactive</span></div>
+    <svg class="stage" id="dis-stage" viewBox="0 0 760 200"></svg>
+    <div class="ctl"><div class="seg" id="dis-mode"><button class="on" data-m="linear">linear sweep</button><button data-m="recursive">recursive descent</button></div><button class="btn p" id="dis-run">▶ Disassemble</button></div>
+    <div class="readout" id="dis-read">A jump table (data) sits inside the code. Watch how each strategy handles it.</div>
+  </div>
+  <table><tr><th></th><th>`+T('linear sweep','Linear sweep')+`</th><th>`+T('recursive descent','Recursive descent')+`</th></tr>
+  <tr><td>Method</td><td>decode start→end</td><td>follow control flow</td></tr>
+  <tr><td>Strength</td><td>full coverage, fast</td><td>resistant to inline data</td></tr>
+  <tr><td>Weakness</td><td>desyncs on data-in-code</td><td>misses indirect-only code</td></tr>
+  <tr><td>Used by</td><td>objdump</td><td>IDA, Ghidra, radare2</td></tr></table>`,
+  quiz:{q:"Inline data (e.g. a jump table) in the code stream most hurts:",opts:[
+   {t:"Linear sweep (it decodes the data as instructions and desyncs)",c:true,e:"Correct — that's its classic failure."},
+   {t:"Recursive descent",c:false,e:"It follows flow and tends to step over data."},
+   {t:"Neither — both handle it perfectly",c:false,e:"They differ precisely here."}]},
+  revise:["Linear = sequential, full, desyncs on data","Recursive = follows flow, robust to data","Recursive misses indirect-only code","objdump linear; IDA/Ghidra recursive"]},
+ {id:"B04",area:2,title:"Static RE Tooling",diff:"beg",
+  tags:["ghidra","radare2","ida","objdump","strings"],tools:["Ghidra","radare2/Cutter","IDA","objdump","nm","strings"],
+  body:`<p class="lead"><b>Beginner:</b> The fastest static wins come before the disassembler — strings, symbols, and imports sketch a program's behavior.</p>
+  <pre><span class="f">file</span> bin; <span class="f">strings</span> -n8 bin
+<span class="f">nm</span> -D bin            <span class="c"># dynamic symbols</span>
+<span class="f">objdump</span> -d bin       <span class="c"># disassemble</span>
+<span class="f">r2</span> -A bin            <span class="c"># analyze in radare2</span></pre>
+  <div class="note">Ghidra's decompiler turns assembly back into readable C-like pseudocode — the single biggest productivity jump for RE beginners, and free.</div>`,
+  quiz:{q:"Best first move on an unknown binary before deep disassembly?",opts:[
+   {t:"Check file type, strings, and imported symbols",c:true,e:"Correct — cheap, high-signal triage."},
+   {t:"Immediately single-step in a debugger",c:false,e:"Premature without a map."},
+   {t:"Rewrite it from scratch",c:false,e:"Not an analysis step."}]},
+  revise:["Triage: file, strings, nm, imports","objdump/r2/Ghidra to disassemble","Ghidra decompiler = pseudocode","Map before you dive"]},
+ /* Dynamic */
+ {id:"B05",area:3,title:"Dynamic Analysis & Tracing",diff:"beg",
+  tags:["gdb","strace","ltrace","dynamic"],tools:["gdb/pwndbg","strace","ltrace"],
+  body:`<p class="lead"><b>Beginner:</b> Static tells you what code <em>could</em> do; dynamic shows what it <em>does</em> on real input — often faster for packed or obfuscated code.</p>
+  <ul><li><code>strace</code> — system calls (files, network, exec).</li>
+  <li><code>ltrace</code> — library calls (what it asks libc to do).</li>
+  <li><code>gdb</code> (with pwndbg/gef) — breakpoints, memory, registers, stepping.</li></ul>
+  <div class="note">Packed/obfuscated binaries defeat static reading but must unpack themselves in memory at runtime — attach a debugger and dump the real code after the unpack stub runs.</div>`,
+  quiz:{q:"strace primarily reveals:",opts:[
+   {t:"System calls the program makes",c:true,e:"Correct — the kernel boundary."},
+   {t:"Every CPU instruction",c:false,e:"That's single-stepping in a debugger."},
+   {t:"The source code",c:false,e:"It doesn't recover source."}]},
+  revise:["Dynamic = observe real behavior","strace=syscalls, ltrace=libcalls","gdb+pwndbg for deep control","Dump packed code after it unpacks"]},
+ {id:"B06",area:3,title:"Dynamic Binary Instrumentation",diff:"int",
+  tags:["dbi","pin","dynamorio","frida"],tools:["Intel Pin","DynamoRIO","Frida"],
+  body:`<p class="lead"><b>Beginner:</b> `+T('dbi','DBI')+` injects your analysis code into a program <em>as it runs</em> — count instructions, log every memory access, trace coverage — without source or recompiling.</p>
+  <table><tr><th>Tool</th><th>Niche</th></tr>
+  <tr><td>Intel Pin</td><td>rich C++ pintools, instruction/BBL/image hooks</td></tr>
+  <tr><td>DynamoRIO</td><td>fast, open, lower-level transforms</td></tr>
+  <tr><td>Frida</td><td>scriptable (JS), great for apps & mobile</td></tr></table>
+  <div class="note">DBI is the engine behind coverage-guided fuzzing, taint tracking, and automatic unpacking — you'll meet it again in the next two modules.</div>`,
+  quiz:{q:"The defining feature of DBI versus static analysis is:",opts:[
+   {t:"It inserts analysis code into a running program",c:true,e:"Correct — instrumentation at runtime."},
+   {t:"It requires source code",c:false,e:"No source needed."},
+   {t:"It only works on scripts",c:false,e:"It works on native binaries."}]},
+  revise:["DBI = inject analysis at runtime","Pin / DynamoRIO / Frida","No source, no recompile","Powers fuzzing/taint/unpacking"]},
+ /* Advanced */
+ {id:"B07",area:4,title:"Binary Instrumentation & Patching",diff:"adv",
+  tags:["patching","elf injection","hooking","detour"],tools:["LIEF","patchelf","Ghidra","hex editor"],
+  body:`<p class="lead"><b>Beginner:</b> You can modify a binary directly — patch a check, add a section with your code, and redirect execution through it (a detour/hook).</p>
+  <ul><li>Byte-patch a conditional jump to neuter a license/auth check.</li>
+  <li>Add a code segment (ELF injection) and hook entry to run it first.</li>
+  <li>Use <code>LIEF</code> to add sections/segments and rewrite the entry point programmatically.</li></ul>
+  <div class="note warn">Patching shifts offsets and can break alignment, relocations and checksums. Prefer adding a new segment and detouring over squeezing code into existing space.</div>`,
+  quiz:{q:"A robust way to add new code to an ELF without breaking it is to:",opts:[
+   {t:"Add a new segment and detour execution into it",c:true,e:"Correct — avoids overwriting/relocation havoc."},
+   {t:"Overwrite .text in place with longer code",c:false,e:"That shifts everything and breaks refs."},
+   {t:"Delete the section headers",c:false,e:"That doesn't add code."}]},
+  revise:["Patch bytes to flip checks","ELF injection = add segment + hook","LIEF scripts section/entry edits","New segment + detour > in-place squeeze"]},
+ {id:"B08",area:4,title:"Dynamic Taint Analysis",diff:"adv",
+  tags:["taint analysis","dta","data flow"],tools:["libdft","Triton","Pin"],
+  body:`<p class="lead"><b>Beginner:</b> `+T('taint analysis','Taint analysis')+` marks attacker-controlled input as "tainted" and watches it flow through the program, flagging when it reaches a dangerous sink (a <code>system()</code> arg, a return address, an index).</p>
+  <div class="flow">
+   <div class="step"><span class="n">1</span><b>Source</b><small>mark input tainted</small></div>
+   <div class="step"><span class="n">2</span><b>Propagate</b><small>copies/arith spread taint</small></div>
+   <div class="step"><span class="n">3</span><b>Sink</b><small>taint hits a dangerous op</small></div>
+   <div class="step"><span class="n">4</span><b>Alert</b><small>potential vuln / exploit path</small></div>
+  </div>
+  <div class="note">Taint answers "can the user reach <em>this</em>?" — invaluable for narrowing a huge binary to the few bytes that actually influence a crash.</div>`,
+  quiz:{q:"Taint analysis is most useful for:",opts:[
+   {t:"Finding whether attacker input can reach a dangerous sink",c:true,e:"Correct — it tracks influence end to end."},
+   {t:"Measuring CPU temperature",c:false,e:"Unrelated."},
+   {t:"Compressing the binary",c:false,e:"Not its purpose."}]},
+  revise:["Mark input as tainted (source)","Propagate through copies/arith","Flag when taint hits a sink","Narrows input→crash influence"]},
+ {id:"B09",area:4,title:"Symbolic Execution",diff:"adv",
+  tags:["symbolic execution","angr","smt","constraints"],tools:["angr","KLEE","Triton","Z3"],
+  body:`<p class="lead"><b>Beginner:</b> Instead of one concrete input, run with a <b>symbolic</b> input and let the engine track the constraints each branch imposes. An SMT solver then produces an input that reaches your target (e.g. the "win" block).</p>
+  <div class="widget">
+    <div class="wtitle"><b>Live: path explosion & constraints</b><span>step through a branching tree to a target state</span><span class="live">interactive</span></div>
+    <svg class="stage" id="sym-stage" viewBox="0 0 760 230"></svg>
+    <div class="ctl"><button class="btn p" id="sym-step">▶ Explore next branch</button><button class="btn" id="sym-reset">Reset</button></div>
+    <div class="readout" id="sym-read">Each branch forks the state and adds a constraint (e.g. input[0]=='P'). Solve to reach ✔.</div>
+  </div>
+  <div class="note warn"><b>Path explosion</b> is the catch: branches multiply exponentially. Real use mixes symbolic with concrete execution (concolic) and prunes aggressively.</div>`,
+  quiz:{q:"The main scaling problem of symbolic execution is:",opts:[
+   {t:"Path explosion — states multiply exponentially",c:true,e:"Correct — the central challenge."},
+   {t:"It needs source code",c:false,e:"It works on binaries."},
+   {t:"It can't handle branches",c:false,e:"Branches are exactly what it forks on."}]},
+  revise:["Symbolic input + path constraints","SMT solver yields reaching input","Great for CTF/unlock conditions","Path explosion → concolic + pruning"]},
+ /* Exploitation */
+ {id:"B10",area:5,title:"Memory Corruption: Stack Overflow",diff:"int",
+  tags:["stack overflow","buffer","return address","exploit"],tools:["gdb/pwndbg","pwntools","cyclic"],
+  body:`<p class="lead"><b>Beginner:</b> A buffer is a fixed box on the stack. Write past it and you can overwrite the saved return address — so when the function returns, the CPU jumps wherever you wrote.</p>
+  <div class="widget">
+    <div class="wtitle"><b>Live: smash the stack</b><span>type past the buffer and watch RIP get overwritten</span><span class="live">interactive</span></div>
+    <svg class="stage" id="stk-stage" viewBox="0 0 760 230"></svg>
+    <div class="ctl"><input type="range" min="0" max="24" value="4" id="stk-len" style="flex:1"><span class="readout" id="stk-read" style="margin:0;min-width:240px"></span></div>
+  </div>
+  <div class="note">Find the exact offset with a cyclic ("De Bruijn") pattern: send it, read the value in the crashed instruction pointer, and compute where control was taken.</div>`,
+  quiz:{q:"Overflowing a stack buffer gives control because it can overwrite:",opts:[
+   {t:"The saved return address",c:true,e:"Correct — on 'ret' the CPU jumps there."},
+   {t:"The CPU's clock speed",c:false,e:"Unrelated."},
+   {t:"The ELF magic bytes",c:false,e:"Those are in the file, not the stack."}]},
+  revise:["Buffer = fixed stack box","Write past it → overwrite saved RIP","On return, CPU jumps to your value","Cyclic pattern finds the offset"]},
+ {id:"B11",area:5,title:"Mitigations & Bypass (ROP)",diff:"adv",
+  tags:["aslr","nx","canary","rop","mitigation"],tools:["ROPgadget","pwntools","ropper"],
+  body:`<p class="lead"><b>Beginner:</b> Modern systems fight back. Understanding each mitigation and its bypass is the core of exploitation.</p>
+  <table><tr><th>Mitigation</th><th>Stops</th><th>Bypass idea</th></tr>
+  <tr><td>`+T('canary','Stack canary')+`</td><td>naive stack smash</td><td>leak it, or overwrite past it via other bug</td></tr>
+  <tr><td>`+T('nx','NX/DEP')+`</td><td>running stack shellcode</td><td>`+T('rop','ROP')+` — reuse existing code</td></tr>
+  <tr><td>`+T('aslr','ASLR')+`</td><td>hardcoded addresses</td><td>info leak, or non-PIE / non-randomized region</td></tr></table>
+  <h4>ROP in one breath</h4>
+  <p>With NX, you can't run injected code — so you chain `+T('gadget','gadgets')+` (tiny existing sequences ending in <code>ret</code>) to build the computation you need from the program's own bytes.</p>
+  <div class="note danger">The modern chain is usually: bug → <b>leak</b> an address (beat ASLR) → <b>ROP</b> (beat NX) → call <code>system("/bin/sh")</code> or mprotect+shellcode.</div>`,
+  quiz:{q:"NX (non-executable stack) is typically bypassed with:",opts:[
+   {t:"ROP — chaining existing code gadgets",c:true,e:"Correct — reuse executable code you already have."},
+   {t:"Making the stack bigger",c:false,e:"Size doesn't grant execution."},
+   {t:"Disabling the CPU cache",c:false,e:"Irrelevant."}]},
+  revise:["Canary → leak/avoid it","NX → ROP (reuse code)","ASLR → info leak","Chain: leak → ROP → shell"]},
+ /* Reference */
+ {id:"B12",area:6,title:"Toolbox & Workflow",diff:"beg",
+  tags:["toolbox","workflow","reference"],tools:["readelf","objdump","Ghidra","gdb/pwndbg","angr","pwntools","Pin","LIEF"],
+  body:`<p class="lead"><b>Beginner:</b> A quick map of which tool to reach for at each stage.</p>
+  <div class="g2 grid">
+   <div class="card accent"><h4 class="plain">Static</h4><p><code>file · strings · nm · readelf · objdump · Ghidra · radare2/Cutter · IDA · LIEF</code></p></div>
+   <div class="card blue"><h4 class="plain">Dynamic</h4><p><code>gdb+pwndbg/gef · strace · ltrace · Pin · DynamoRIO · Frida · angr · Triton · pwntools</code></p></div>
+  </div>
+  <div class="note">Typical flow: triage (file/strings) → map (Ghidra) → confirm behavior (gdb/strace) → automate (DBI/symbolic) → weaponize (pwntools).</div>`,
+  quiz:{q:"Which tool would you reach for to script an exploit interaction?",opts:[
+   {t:"pwntools",c:true,e:"Correct — the standard exploit-dev library."},
+   {t:"readelf",c:false,e:"That's static header inspection."},
+   {t:"strings",c:false,e:"That's triage only."}]},
+  revise:["Triage → map → confirm → automate → weaponize","Ghidra for understanding","gdb/pwndbg for runtime","pwntools to weaponize"]}
+ ],
+ widgets:{
+  elf:function(){
+   const host=document.getElementById('elf-stage');if(!host)return;
+   const regions=[
+    {n:'ELF Header',c:'#4fe0bd',d:'64 bytes: magic 7F 45 4C 46, class (32/64), endianness, machine (x86-64), entry point, and offsets to the program & section header tables.'},
+    {n:'Program Headers (Segments)',c:'#5aa0ff',d:'The LOAD view: which byte ranges the kernel maps into memory and with what R/W/X permissions. This is what actually runs.'},
+    {n:'.text (code)',c:'#c08fd6',d:'Executable machine instructions. Mapped R-X. Where disassembly and most RE focus.'},
+    {n:'.rodata (constants)',c:'#ffbe5c',d:'Read-only data: string literals, jump tables, constants. Great source of strings for triage.'},
+    {n:'.data / .bss',c:'#ff86c8',d:'.data = initialized globals (R-W). .bss = zero-initialized globals, takes no file space.'},
+    {n:'.symtab / .strtab',c:'#93a1b0',d:'Symbol names & strings for analysis. Often stripped in release binaries — absence tells you something too.'},
+    {n:'Section Headers',c:'#4fe0bd',d:'The link/tool view listing every section. Not required at runtime; can be removed entirely.'}
+   ];
+   host.innerHTML='';
+   regions.forEach(r=>{
+    const row=document.createElement('div');
+    row.style.cssText='background:#0e1620;border:1px solid #223144;border-left:4px solid '+r.c+';border-radius:8px;margin:6px 0;padding:11px 14px;cursor:pointer;font-family:var(--mono);font-size:13px;transition:.15s';
+    row.innerHTML='<span style="color:'+r.c+'">'+r.n+'</span>';
+    row.onclick=()=>{document.getElementById('elf-read').innerHTML='<b>'+r.n+'</b> — '+r.d;
+      [...host.children].forEach(c=>c.style.background='#0e1620');row.style.background='#13202e';};
+    host.appendChild(row);
+   });
+  },
+  dis:function(){
+   const svg=document.getElementById('dis-stage');if(!svg)return;let mode='linear';
+   // bytes: some code, then a 2-byte "data" word that linear misreads
+   const bytes=['55','48','89','E5','EB','04','AA','BB','5D','C3'];
+   // linear decode (naive): treats AA BB as instructions -> desync
+   const linear=[{a:0,t:'push rbp',ok:1},{a:1,t:'mov rbp,rsp',ok:1},{a:4,t:'jmp 0x8',ok:1},{a:6,t:'(data AA) → bogus insn',ok:0},{a:7,t:'(data BB) → bogus insn',ok:0},{a:8,t:'pop rbp',ok:1},{a:9,t:'ret',ok:1}];
+   const recur=[{a:0,t:'push rbp',ok:1},{a:1,t:'mov rbp,rsp',ok:1},{a:4,t:'jmp 0x8 →follows',ok:1},{a:8,t:'pop rbp',ok:1},{a:9,t:'ret',ok:1},{a:6,t:'AA BB = data (skipped)',ok:2}];
+   document.getElementById('dis-mode').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;mode=m;[...e.currentTarget.children].forEach(c=>c.classList.remove('on'));e.target.classList.add('on');});
+   document.getElementById('dis-run').onclick=()=>{svg.innerHTML='';
+    // byte row
+    bytes.forEach((b,i)=>{const x=20+i*54;const isData=(i===6||i===7);
+      el('rect',{x,y:20,width:46,height:30,rx:5,fill:isData?'#1a150b':'#0e1620',stroke:isData?'#ffbe5c':'#223144'},svg);
+      el('text',{x:x+23,y:40,fill:isData?'#ffbe5c':'#cdd9e5','text-anchor':'middle','font-family':'monospace','font-size':13},svg).textContent=b;});
+    el('text',{x:20,y:68,fill:'#ffbe5c','font-size':11,'font-family':'monospace'},svg).textContent='↑ bytes at offset 6-7 are a DATA word, not code';
+    const list=mode==='linear'?linear:recur;let y=92;
+    list.forEach((ln,i)=>{const col=ln.ok===1?'#4fe0bd':ln.ok===2?'#93a1b0':'#ff6f6f';
+      el('text',{x:30,y:y+i*17,fill:col,'font-family':'monospace','font-size':12},svg).textContent='0x'+ln.a.toString(16).padStart(2,'0')+'   '+ln.t;});
+    document.getElementById('dis-read').innerHTML=mode==='linear'
+      ?'<b style="color:#ff6f6f">Linear sweep desynced</b> — it decoded the data word (AA BB) as instructions, producing garbage until it happened to realign.'
+      :'<b style="color:#4fe0bd">Recursive descent</b> followed the <code>jmp</code> over the data, so it never misread AA BB — but note it only found code reachable by following flow.';};
+  },
+  sym:function(){
+   const svg=document.getElementById('sym-stage');if(!svg)return;
+   // simple binary tree depth 3; path to target = right,right (needs P,A)
+   const nodes=[{id:0,x:380,y:30,c:'input[0]?'},{id:1,x:200,y:100,c:"=='P'? no"},{id:2,x:560,y:100,c:"=='P'? yes → input[1]?"},{id:3,x:120,y:175,c:'dead'},{id:4,x:280,y:175,c:'dead'},{id:5,x:480,y:175,c:"=='A'? no"},{id:6,x:640,y:175,c:'✔ WIN'}];
+   const edges=[[0,1],[0,2],[1,3],[1,4],[2,5],[2,6]];
+   let revealed=1;
+   function draw(){svg.innerHTML='';
+    edges.forEach(([a,b])=>{if(b<revealed){const na=nodes[a],nb=nodes[b];
+      el('line',{x1:na.x,y1:na.y+12,x2:nb.x,y2:nb.y-12,stroke:'#223144','stroke-width':1.5},svg);}});
+    nodes.forEach((n,i)=>{if(i>=revealed)return;const win=n.c.includes('WIN');const dead=n.c==='dead';
+      const col=win?'#4fe0bd':dead?'#5c6c7c':'#5aa0ff';
+      el('rect',{x:n.x-62,y:n.y-14,width:124,height:28,rx:7,fill:win?'#0e2018':'#0e1620',stroke:col},svg);
+      el('text',{x:n.x,y:n.y+5,fill:col,'text-anchor':'middle','font-family':'monospace','font-size':11},svg).textContent=n.c;});}
+   draw();
+   document.getElementById('sym-step').onclick=()=>{if(revealed<nodes.length){revealed++;draw();}
+    if(revealed>=nodes.length)document.getElementById('sym-read').innerHTML='Target ✔ reached. Solver returns the path constraints <b>input[0]==P ∧ input[1]==A</b> → feed input "PA…" and you reach it. That is your key.';
+    else document.getElementById('sym-read').innerHTML='Forked another state; constraints accumulate down each path…';};
+   document.getElementById('sym-reset').onclick=()=>{revealed=1;draw();document.getElementById('sym-read').innerHTML='Each branch forks the state and adds a constraint. Solve to reach ✔.';};
+  },
+  stk:function(){
+   const svg=document.getElementById('stk-stage');if(!svg)return;const range=document.getElementById('stk-len');
+   function draw(len){svg.innerHTML='';
+    // stack cells top=high addr. layout: [buf 8 bytes][saved rbp 4][saved RIP 4]
+    const cells=[{n:'saved RIP',k:'rip'},{n:'saved RBP',k:'rbp'},{n:'buf[4..7]',k:'buf'},{n:'buf[0..3]',k:'buf'}];
+    const cw=170,ch=42,x=300;let y=20;
+    const written=len; // bytes written into buffer region (max 24 covers buf+rbp+rip)
+    // map: buf=8 bytes (cells buf0..7), rbp=4, rip=4 => thresholds
+    cells.forEach((c,i)=>{
+      // determine if overwritten: index from bottom
+      let overwritten=false,label=c.n;
+      if(c.k==='buf') overwritten = written>0;
+      if(c.n==='buf[0..3]') overwritten = written>0;
+      if(c.n==='buf[4..7]') overwritten = written>4;
+      if(c.k==='rbp') overwritten = written>8;
+      if(c.k==='rip') overwritten = written>12;
+      const col=overwritten?(c.k==='rip'?'#ff6f6f':'#ffbe5c'):'#223144';
+      const fill=overwritten?(c.k==='rip'?'#1b1011':'#1a150b'):'#0e1620';
+      el('rect',{x,y:y+i*ch,width:cw,height:ch-6,rx:6,fill,stroke:col,'stroke-width':c.k==='rip'?2:1},svg);
+      el('text',{x:x+cw/2,y:y+i*ch+26,fill:overwritten?col:'#93a1b0','text-anchor':'middle','font-family':'monospace','font-size':13},svg).textContent=c.n+(overwritten?'  ← 0x41':'');
+    });
+    el('text',{x:x-14,y:36,fill:'#5c6c7c','font-size':10,'text-anchor':'end'},svg).textContent='high';
+    el('text',{x:x-14,y:20+4*ch-10,fill:'#5c6c7c','font-size':10,'text-anchor':'end'},svg).textContent='low';
+    el('text',{x:x+cw+20,y:20+3.5*ch,fill:'#4fe0bd','font-size':11,'font-family':'monospace'},svg).textContent='input grows ↑';
+    const read=document.getElementById('stk-read');
+    if(written<=8)read.innerHTML='Wrote <b>'+written+'</b> bytes — still inside buf[8]. Safe.';
+    else if(written<=12)read.innerHTML='Wrote <b>'+written+'</b> bytes — overran into <b>saved RBP</b>. Corruption begins.';
+    else read.innerHTML='Wrote <b>'+written+'</b> bytes — <b style="color:#ff6f6f">saved RIP overwritten!</b> On return, CPU jumps to 0x41414141. 💥 control hijacked.';
+   }
+   range.addEventListener('input',e=>draw(+e.target.value));draw(+range.value);
+  }
+ }
+};
+</script>
+<script src="../assets/core.js"></script>
+</body>
+</html>

@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Car Hacking — Interactive Field Hub</title>
+<meta name="description" content="Interactive automotive security: play with CAN bus frames, arbitration, OBD-II, UDS diagnostics, replay & injection. Original material for beginners and professionals.">
+<link rel="stylesheet" href="../assets/core.css">
+</head>
+<body>
+<div id="prog"></div>
+<a class="backhub" href="../index.html" style="position:fixed;left:14px;bottom:14px;z-index:60;background:#121a24;border:1px solid #223144;color:#93a1b0;border-radius:8px;padding:7px 12px;font:13px system-ui;text-decoration:none">← Security Hub</a>
+<div class="topbar"><b id="topTitle"></b><input class="search" id="searchM" placeholder="Search…"></div>
+<div class="wrap">
+<aside>
+  <div class="brand">
+    <svg width="32" height="32" viewBox="0 0 48 48" fill="none"><path d="M8 30l3-9a4 4 0 014-3h18a4 4 0 014 3l3 9" stroke="#4fe0bd" stroke-width="2"/><rect x="6" y="30" width="36" height="9" rx="3" stroke="#5aa0ff" stroke-width="2"/><circle cx="15" cy="39" r="3" fill="#ffbe5c"/><circle cx="33" cy="39" r="3" fill="#ffbe5c"/></svg>
+    <div><b id="brandTitle"></b><span id="brandSub"></span></div>
+  </div>
+  <a class="backhub" href="../index.html">← All domains</a>
+  <input class="search" id="search" placeholder="🔍 Search modules & terms…">
+  <nav id="nav"></nav>
+</aside>
+<main>
+  <div class="hero reveal" id="top"><canvas id="heroCanvas"></canvas><div class="inner">
+    <div class="tags" id="heroTags"></div>
+    <h1 id="heroTitle"></h1>
+    <p id="heroLead"></p>
+    <div class="quickstats" id="heroStats"></div>
+  </div></div>
+  <div class="nores" id="nores">No modules match your search.</div>
+  <div id="content"></div>
+</main>
+</div>
+<div id="pop"><span class="x" onclick="document.getElementById('pop').style.display='none'">✕</span><div id="popbody"></div></div>
+<button class="backtop" id="backtop">↑</button>
+<footer><p><b>Car Hacking — Interactive Field Hub.</b> Original educational material on automotive security. Not a reproduction of any book. For authorized testing on vehicles/benches you own or are permitted to assess — live-vehicle work can be dangerous. Free to fork & host.</p></footer>
+
+<script>
+window.SITE = {
+ brandIcon:"🚗", brandTitle:"Car Hacking Hub", brandSub:"automotive security field guide",
+ heroTags:[{t:"Interactive",k:"g"},{t:"Beginner → Pro",k:"b"},{t:"Bench & authorized only"}],
+ heroTitleHTML:'Speak <span class="hl">CAN</span>, read the ECU,<br>own the vehicle network.',
+ heroLead:"Watch a CAN frame bit-bang across the bus, see two ECUs fight for arbitration, query live sensor data over OBD-II, and unlock a diagnostic session with UDS SecurityAccess. Built to give you the intuition first, so the datasheets make sense after.",
+ stats:[{n:"12",l:"modules"},{n:"5",l:"areas"},{n:"4",l:"live labs"}],
+ areas:[
+  {id:1,label:"Foundations"},
+  {id:2,label:"Bus Access & Tooling"},
+  {id:3,label:"Attacks & Reverse Engineering"},
+  {id:4,label:"Other Buses & Wireless"},
+  {id:5,label:"Defense"}
+ ],
+ glossary:{
+  "can bus":"Controller Area Network — the differential 2-wire (CAN-H/CAN-L) broadcast bus that links a car's ECUs. No addressing; every node hears every frame and filters by ID.",
+  "arbitration":"How CAN decides who transmits when two nodes start at once: the lower ID (more dominant 0 bits) wins without collision, bit by bit.",
+  "dominant":"A logical 0 on CAN, which overrides a recessive 1 on the shared bus — the basis of lossless arbitration.",
+  "ecu":"Electronic Control Unit — an embedded computer controlling a vehicle function (engine, ABS, body, infotainment). A car has dozens.",
+  "obd-ii":"On-Board Diagnostics II — the mandated diagnostic port/protocol; exposes standardized PIDs for sensor data and trouble codes.",
+  "pid":"Parameter ID — a code in an OBD-II request selecting a data item (e.g. 0x0C = engine RPM).",
+  "uds":"Unified Diagnostic Services (ISO 14229) — the richer diagnostic protocol over CAN (ISO-TP) used for ECU sessions, memory read/write, and flashing.",
+  "iso-tp":"ISO 15765-2 transport protocol — segments messages larger than 8 bytes across multiple CAN frames for UDS.",
+  "security access":"UDS service 0x27 — a seed/key challenge gating privileged ECU operations like flashing. Often weakly implemented.",
+  "dbc":"A database file mapping raw CAN IDs/bits to named signals (RPM, speed). The RE goal is to reconstruct one.",
+  "socketcan":"The Linux CAN networking stack; with can-utils (candump, cansend) it's the standard open tooling.",
+  "lin":"Local Interconnect Network — a cheap single-wire sub-bus for low-speed body electronics (mirrors, windows).",
+  "flexray":"A high-speed, deterministic automotive bus used for safety-critical systems like chassis control.",
+  "tpms":"Tire Pressure Monitoring System — wireless sensors (315/433MHz) that broadcast IDs, usable for tracking.",
+  "can injection":"Sending crafted CAN frames onto the bus to spoof signals an ECU trusts — a key theft vector in modern cars."
+ },
+ modules:[
+ /* ---- Foundations ---- */
+ {id:"A01",area:1,title:"Vehicle Networks & Attack Surface",diff:"beg",
+  tags:["attack surface","ecu","bus","telematics"],tools:["—"],
+  body:`<p class="lead"><b>Beginner:</b> A modern car is a network of 20–100+ `+T('ecu','ECUs')+` wired together by buses. Many trust each other implicitly, so reaching one often means influencing others.</p>
+  <h4>Entry points, outside → in</h4>
+  <table><tr><th>Surface</th><th>Examples</th></tr>
+  <tr><td>Remote</td><td>telematics/4G, Wi-Fi, Bluetooth, `+T('tpms','TPMS')+`, keyless entry</td></tr>
+  <tr><td>Physical</td><td>`+T('obd-ii','OBD-II')+` port, USB, infotainment</td></tr>
+  <tr><td>Internal bus</td><td>`+T('can bus','CAN')+`, `+T('lin','LIN')+`, `+T('flexray','FlexRay')+`, Automotive Ethernet</td></tr></table>
+  <div class="note">Classic remote-compromise research chains infotainment → gateway → CAN → safety ECUs. The gateway that's <em>supposed</em> to separate domains is the prize.</div>`,
+  quiz:{q:"Why is reaching one ECU often enough to affect others?",opts:[
+   {t:"ECUs share one CPU",c:false,e:"They're separate computers."},
+   {t:"Bus nodes broadcast and trust frames by ID, not identity",c:true,e:"Correct — CAN has no authentication; a trusted ID is enough."},
+   {t:"They all run the same firmware",c:false,e:"Firmware varies per ECU."}]},
+  revise:["Cars = many ECUs on shared buses","Remote → gateway → CAN → safety ECUs","The domain gateway is the key boundary"]},
+ {id:"A02",area:1,title:"CAN Bus Fundamentals",diff:"beg",
+  tags:["can","frame","arbitration","dominant","recessive"],tools:["—"],
+  body:`<p class="lead"><b>Beginner:</b> `+T('can bus','CAN')+` is a party line: every ECU shouts messages tagged with an ID, and everyone hears everything. There's no "to" address and no authentication.</p>
+  <h4>Watch a CAN data frame on the wire</h4>
+  <div class="widget">
+    <div class="wtitle"><b>Live: CAN 2.0A data frame</b><span>SOF · 11-bit ID · control · data · CRC · ACK · EOF</span><span class="live">animated</span></div>
+    <svg class="stage" id="can-stage" viewBox="0 0 760 170"></svg>
+    <div class="ctl"><button class="btn p" id="can-play">▶ Transmit a frame</button></div>
+    <div class="readout" id="can-read">Bus idle = recessive (1). A dominant (0) START-of-Frame bit begins transmission.</div>
+  </div>
+  <h4>Arbitration: how collisions are avoided</h4>
+  <p>If two ECUs start at once, they compare IDs bit-by-bit. A `+T('dominant')+` 0 overrides a recessive 1, so the <b>lower ID wins</b> and keeps transmitting; the loser backs off and retries. No data is lost.</p>
+  <div class="widget">
+    <div class="wtitle"><b>Live: arbitration race</b><span>lower ID wins, bit by bit</span><span class="live">interactive</span></div>
+    <svg class="stage" id="arb-stage" viewBox="0 0 760 180"></svg>
+    <div class="ctl"><button class="btn p" id="arb-play">▶ Both ECUs transmit</button></div>
+    <div class="readout" id="arb-read">ECU-A ID = 0x1A1 · ECU-B ID = 0x1A3. Watch the first differing bit decide the winner.</div>
+  </div>`,
+  quiz:{q:"Two ECUs transmit simultaneously with IDs 0x100 and 0x101. Who wins arbitration?",opts:[
+   {t:"0x100 (lower ID)",c:true,e:"Correct — more dominant bits early = lower ID = wins."},
+   {t:"0x101 (higher ID)",c:false,e:"Higher ID loses arbitration."},
+   {t:"Both collide and retransmit",c:false,e:"CAN arbitration is lossless; no collision."}]},
+  revise:["CAN broadcasts; filter by ID","Dominant 0 beats recessive 1","Lower ID wins arbitration losslessly","No authentication by design"]},
+ /* ---- Bus access ---- */
+ {id:"A03",area:2,title:"OBD-II & Physical Access",diff:"beg",
+  tags:["obd-ii","connector","pid","dtc"],tools:["OBD-II cable","ELM327","CAN adapter"],
+  body:`<p class="lead"><b>Beginner:</b> The `+T('obd-ii','OBD-II')+` port (under the dash) is the legally-mandated diagnostic jack. On most cars pins 6/14 are CAN-H/CAN-L — your doorway onto the bus.</p>
+  <h4>Query live data by PID</h4>
+  <div class="widget">
+    <div class="wtitle"><b>Live: OBD-II request/response</b><span>ask for a PID, get a value</span><span class="live">interactive</span></div>
+    <svg class="stage" id="obd-stage" viewBox="0 0 760 150"></svg>
+    <div class="ctl">
+      <div class="seg" id="obd-pick"><button class="on" data-p="0C">RPM (0x0C)</button><button data-p="0D">Speed (0x0D)</button><button data-p="05">Coolant (0x05)</button></div>
+      <button class="btn p" id="obd-send">▶ Send request</button></div>
+    <div class="readout" id="obd-read">Request = 0x7DF 02 01 &lt;PID&gt; → ECU replies on 0x7E8.</div>
+  </div>
+  <div class="note warn">Cheap ELM327 dongles are convenient but slow and abstracted. For real work use a proper CAN interface (SocketCAN-compatible) so you see raw frames, not just parsed PIDs.</div>`,
+  quiz:{q:"On a standard OBD-II connector, which pins typically carry CAN?",opts:[
+   {t:"Pins 6 and 14 (CAN-H / CAN-L)",c:true,e:"Correct — 6=CAN-H, 14=CAN-L on most vehicles."},
+   {t:"Pins 1 and 2",c:false,e:"Those are manufacturer-specific."},
+   {t:"Pins 4 and 5 (grounds)",c:false,e:"Those are chassis/signal ground."}]},
+  revise:["OBD-II = mandated diagnostic port","Pins 6/14 = CAN-H/CAN-L","PID request 0x7DF → reply 0x7E8","Prefer raw CAN over ELM327 for RE"]},
+ {id:"A04",area:2,title:"Sniffing with SocketCAN & can-utils",diff:"int",
+  tags:["socketcan","candump","cansend","linux"],tools:["SocketCAN","candump","cansend","cangen","can-utils"],
+  body:`<p class="lead"><b>Beginner:</b> On Linux, a CAN interface shows up like a network device. `+T('socketcan','SocketCAN')+` + can-utils is the free standard toolkit.</p>
+  <pre><span class="f">ip</span> link set can0 type can bitrate <span class="s">500000</span>
+<span class="f">ip</span> link set up can0
+<span class="f">candump</span> can0                 <span class="c"># watch all traffic</span>
+<span class="f">cansend</span> can0 <span class="s">123#DEADBEEF</span>     <span class="c"># inject a frame</span>
+<span class="f">cansniffer</span> -c can0           <span class="c"># highlight changing bytes</span></pre>
+  <div class="note"><code>cansniffer</code> colour-highlights bytes that change — the fastest way to spot which ID/byte reacts when you press a button or turn the wheel (the start of RE).</div>`,
+  quiz:{q:"Which can-utils tool best helps you find which bytes change when you press a car button?",opts:[
+   {t:"cansniffer (highlights changing bytes)",c:true,e:"Correct — live diffing of byte changes."},
+   {t:"cansend",c:false,e:"That injects, not observes."},
+   {t:"ip link",c:false,e:"That configures the interface."}]},
+  revise:["CAN = a Linux netdev via SocketCAN","candump/cansend/cansniffer","Set the right bitrate (often 500k)","cansniffer finds reactive bytes"]},
+ /* ---- Attacks ---- */
+ {id:"A05",area:3,title:"Replay & Frame Injection",diff:"int",
+  tags:["replay","injection","spoofing","can injection"],tools:["cansend","canplayer"],
+  body:`<p class="lead"><b>Beginner:</b> Because CAN has no authentication, a frame you captured can be replayed, and a frame you craft is trusted by any ECU listening for that ID.</p>
+  <div class="widget">
+    <div class="wtitle"><b>Live: capture → inject</b><span>spoof a signal an ECU trusts</span><span class="live">interactive</span></div>
+    <svg class="stage" id="inj-stage" viewBox="0 0 760 170"></svg>
+    <div class="ctl"><button class="btn p" id="inj-cap">● Capture “door unlock” frame</button><button class="btn d" id="inj-send">⚡ Inject it</button></div>
+    <div class="readout" id="inj-read">Sniff the frame emitted when the key fob unlocks, then replay it on the bus.</div>
+  </div>
+  <div class="note danger"><b>CAN injection theft.</b> Real-world car thefts have used injection on an exposed bus (e.g. via a headlight connector) to spoof a valid "key present" message to the immobilizer. Same idea, higher stakes.</div>
+  <div class="note warn"><b>Flooding caveat.</b> A target ECU may also transmit the real signal; attackers often pair injection with high-rate frames or bus-off attacks to win. Never do this on a moving vehicle.</div>`,
+  quiz:{q:"Why does frame injection work on classic CAN?",opts:[
+   {t:"ECUs accept any frame with a trusted ID — no auth",c:true,e:"Correct — identity isn't verified."},
+   {t:"The attacker cracks the CAN encryption",c:false,e:"Classic CAN isn't encrypted."},
+   {t:"Injection reflashes the ECU",c:false,e:"No reflash needed to spoof a signal."}]},
+  revise:["No auth → replay & inject freely","Spoof trusted IDs to drive behavior","Injection theft is a real vector","Never on a moving vehicle"]},
+ {id:"A06",area:3,title:"Reverse Engineering CAN Messages",diff:"int",
+  tags:["reverse engineering","dbc","signals"],tools:["cansniffer","Kayak","SavvyCAN","Python"],
+  body:`<p class="lead"><b>Beginner:</b> Raw CAN is opaque — IDs and bytes with no labels. RE means mapping which ID/bits mean RPM, speed, door state… i.e. rebuilding a `+T('dbc','DBC')+`.</p>
+  <div class="flow">
+   <div class="step"><span class="n">1</span><b>Baseline</b><small>record idle traffic</small></div>
+   <div class="step"><span class="n">2</span><b>Stimulate</b><small>press a button / rev engine</small></div>
+   <div class="step"><span class="n">3</span><b>Diff</b><small>find the ID/byte that changed</small></div>
+   <div class="step"><span class="n">4</span><b>Decode</b><small>scale/offset → engineering units</small></div>
+   <div class="step"><span class="n">5</span><b>Record</b><small>add signal to your DBC</small></div>
+  </div>
+  <div class="note">Tools like SavvyCAN automate the diffing and let you graph a candidate byte as you actuate the car — you literally watch a byte track the throttle.</div>`,
+  quiz:{q:"The output of CAN reverse engineering is essentially:",opts:[
+   {t:"A DBC mapping IDs/bits to named signals",c:true,e:"Correct — that's the signal database."},
+   {t:"A decrypted firmware image",c:false,e:"That's ECU firmware RE, a different task."},
+   {t:"The CAN bus bitrate",c:false,e:"You need that first, not as output."}]},
+  revise:["Raw CAN is unlabeled","Baseline → stimulate → diff → decode","Rebuild a DBC of signals","SavvyCAN graphs candidate bytes"]},
+ {id:"A07",area:3,title:"UDS Diagnostics & SecurityAccess",diff:"adv",
+  tags:["uds","iso-tp","security access","seed key","diagnostic session"],tools:["python-udsoncan","CaringCaliber","SavvyCAN"],
+  body:`<p class="lead"><b>Beginner:</b> `+T('uds','UDS')+` is the "admin console" of an ECU — richer than OBD-II. It runs over `+T('iso-tp','ISO-TP')+` and gates privileged actions behind a seed/key challenge (`+T('security access','SecurityAccess 0x27')+`).</p>
+  <h4>Unlock a diagnostic session</h4>
+  <div class="widget">
+    <div class="wtitle"><b>Live: UDS SecurityAccess (0x27)</b><span>request seed → compute key → unlock</span><span class="live">interactive</span></div>
+    <svg class="stage" id="uds-stage" viewBox="0 0 760 180"></svg>
+    <div class="ctl"><button class="btn p" id="uds-seed">① Request seed</button><button class="btn p" id="uds-key">② Send key</button><button class="btn" id="uds-reset">Reset</button></div>
+    <div class="readout" id="uds-read">UDS gates flashing/memory behind a seed/key. Weak algorithms make the key guessable.</div>
+  </div>
+  <div class="note danger">The seed→key algorithm often lives in a readable ECU binary or a leaked tool. Once recovered, SecurityAccess is just a formality — and that unlocks memory read/write and firmware flashing.</div>`,
+  quiz:{q:"UDS SecurityAccess is commonly defeated by:",opts:[
+   {t:"Recovering the seed→key algorithm from firmware/tools",c:true,e:"Correct — the algorithm is the real secret, and it leaks."},
+   {t:"Brute-forcing the 2-byte seed",c:false,e:"The seed is random each time; the key function is the target."},
+   {t:"Flooding the bus",c:false,e:"That's a different attack."}]},
+  revise:["UDS = ECU admin over ISO-TP","0x27 seed/key gates privileged ops","Weak/leaked key algorithms = bypass","Then: memory R/W + flashing"]},
+ {id:"A08",area:3,title:"ECU Firmware & Tuning",diff:"adv",
+  tags:["ecu","firmware","flashing","bootloader","tuning"],tools:["Ghidra","openOCD","bench tools"],
+  body:`<p class="lead"><b>Beginner:</b> Beyond the bus, the ECU itself is an embedded target — extract its firmware, reverse it, and you understand (and can change) how it behaves.</p>
+  <ul>
+   <li>Pull firmware via UDS ReadMemoryByAddress, JTAG/bootloader, or chip-off (see the Hardware track).</li>
+   <li>Reverse maps/tables (fuel, timing) — the basis of "chip tuning."</li>
+   <li>Find the seed/key routine, debug backdoors, and signature checks.</li>
+  </ul>
+  <div class="note">Automotive ECU RE overlaps heavily with the <a href="../hardware/index.html">Hardware Hacking</a> and <a href="../binary/index.html">Binary Analysis</a> tracks — same disassembly, glitching and extraction skills, applied to an engine controller.</div>`,
+  quiz:{q:"ECU firmware extraction most overlaps with which other discipline?",opts:[
+   {t:"Embedded hardware hacking & binary RE",c:true,e:"Correct — same extraction/RE toolchain."},
+   {t:"Web application testing",c:false,e:"Unrelated skillset."},
+   {t:"Social engineering",c:false,e:"Not a firmware technique."}]},
+  revise:["ECU = an embedded computer","Extract via UDS/JTAG/chip-off","Reverse maps for tuning","Reuses hardware + binary skills"]},
+ /* ---- Other buses ---- */
+ {id:"A09",area:4,title:"LIN, FlexRay & Automotive Ethernet",diff:"int",
+  tags:["lin","flexray","automotive ethernet","buses"],tools:["bus adapters","Wireshark"],
+  body:`<p class="lead"><b>Beginner:</b> CAN isn't the only bus. Cheaper and faster buses handle different jobs, each with its own quirks.</p>
+  <table><tr><th>Bus</th><th>Role</th><th>Note</th></tr>
+  <tr><td>`+T('lin','LIN')+`</td><td>cheap body electronics (mirrors, seats)</td><td>single-wire, master/slave, trivial to sniff</td></tr>
+  <tr><td>`+T('flexray','FlexRay')+`</td><td>safety-critical, deterministic</td><td>time-triggered, harder to join</td></tr>
+  <tr><td>Automotive Ethernet</td><td>cameras, ADAS, high bandwidth</td><td>IP-based → classic network attacks apply</td></tr></table>
+  <div class="note">Automotive Ethernet brings the car into familiar territory — Wireshark, ARP games, and service discovery (SOME/IP) all apply.</div>`,
+  quiz:{q:"Which bus brings classic IP-network attacks into the vehicle?",opts:[
+   {t:"Automotive Ethernet",c:true,e:"Correct — it's IP-based (SOME/IP, etc.)."},
+   {t:"LIN",c:false,e:"LIN is a simple single-wire bus."},
+   {t:"FlexRay",c:false,e:"Time-triggered, not IP."}]},
+  revise:["LIN = cheap, easy to sniff","FlexRay = deterministic, safety","Auto Ethernet = IP attacks apply","Match the tool to the bus"]},
+ {id:"A10",area:4,title:"Keyless Entry & TPMS",diff:"adv",
+  tags:["keyless","relay attack","rolling code","tpms","rf"],tools:["SDR","HackRF","relay rig"],
+  body:`<p class="lead"><b>Beginner:</b> The wireless surfaces — key fobs, PKE, `+T('tpms','TPMS')+` — are remote and often weak. (Pairs with the IoT track's radio modules.)</p>
+  <ul>
+   <li><b>Relay attack</b> on passive keyless entry: extend the fob↔car link so the car thinks the key is near.</li>
+   <li><b>Rolljam</b> on `+T('rolling code','rolling-code')+` fobs: jam + capture to desync and reuse a code.</li>
+   <li><b>TPMS</b> sensors broadcast static IDs → vehicle tracking / spoofing low-pressure alerts.</li>
+  </ul>
+  <div class="note warn">All of these require RF transmission — regulated and often illegal outside a lab. See the IoT track's RF/SDR module for the capture/replay mechanics.</div>`,
+  quiz:{q:"A relay attack on passive keyless entry works by:",opts:[
+   {t:"Extending the radio link so the car thinks the key is near",c:true,e:"Correct — relay the signal over distance."},
+   {t:"Brute-forcing the key's AES",c:false,e:"No crypto break needed."},
+   {t:"Reflashing the immobilizer",c:false,e:"That's a different attack."}]},
+  revise:["Keyless = remote, often weak","Relay extends fob↔car link","Rolljam desyncs rolling codes","TPMS IDs enable tracking"]},
+ {id:"A11",area:4,title:"Infotainment & Telematics",diff:"int",
+  tags:["infotainment","telematics","pivot","gateway"],tools:["adb","Burp","firmware RE"],
+  body:`<p class="lead"><b>Beginner:</b> The big screen (IVI) and the cellular telematics unit are full computers — and the classic <b>remote</b> way in. Compromise one, then try to pivot across the gateway to CAN.</p>
+  <ul>
+   <li>IVI often runs Linux/Android → USB, Wi-Fi, Bluetooth, app, and update attack surface.</li>
+   <li>Telematics (TCU) has a cellular modem → truly remote reachability.</li>
+   <li>The <b>central gateway</b> should isolate domains; bugs there are what turn "hacked radio" into "control the car."</li>
+  </ul>`,
+  quiz:{q:"What turns an infotainment compromise into vehicle control?",opts:[
+   {t:"A weak central gateway between infotainment and CAN domains",c:true,e:"Correct — the gateway is the critical boundary."},
+   {t:"The screen brightness setting",c:false,e:"Irrelevant."},
+   {t:"Bluetooth pairing alone",c:false,e:"That's just an entry point, not the pivot."}]},
+  revise:["IVI/TCU are full computers","TCU cellular = remote reach","Pivot hinges on the gateway","Treat IVI like any Linux/Android target"]},
+ /* ---- Defense ---- */
+ {id:"A12",area:5,title:"Defense & Remediation",diff:"int",
+  tags:["defense","remediation","gateway","message auth"],tools:["—"],
+  body:`<p class="lead"><b>Beginner:</b> The engineering fixes for each attack above.</p>
+  <table><tr><th>Weakness</th><th>Remediation</th></tr>
+  <tr><td>Unauthenticated CAN</td><td>message authentication (e.g. AUTOSAR SecOC), freshness counters</td></tr>
+  <tr><td>Flat bus trust</td><td>segmented domains + a hardened central gateway/firewall; IDS/IDPS on the bus</td></tr>
+  <tr><td>Weak UDS SecurityAccess</td><td>strong per-ECU seed/key, rate limiting, HSM-backed secrets</td></tr>
+  <tr><td>CAN injection theft</td><td>detect anomalous duplicate IDs; protect physical bus access; authenticated key messages</td></tr>
+  <tr><td>Keyless relay</td><td>UWB distance bounding, motion-sensing fobs</td></tr>
+  <tr><td>Insecure IVI/TCU</td><td>secure boot, signed updates, strict domain isolation</td></tr></table>`,
+  quiz:{q:"The most fundamental fix for CAN's trust problem is:",opts:[
+   {t:"Message authentication + freshness (SecOC)",c:true,e:"Correct — authenticate frames and stop replay."},
+   {t:"A faster bitrate",c:false,e:"Speed doesn't add trust."},
+   {t:"Hiding the OBD-II port",c:false,e:"Obscurity isn't authentication."}]},
+  revise:["Authenticate CAN (SecOC) + freshness","Segment domains + hardened gateway","Strong UDS seed/key in HSM","UWB distance-bounding vs relay"]}
+ ],
+ widgets:{
+  can:function(){
+   const svg=document.getElementById('can-stage');if(!svg)return;
+   const fields=[{n:'SOF',bits:'0',c:'#ff6f6f'},{n:'ID (11b)',bits:'00110100001',c:'#5aa0ff'},{n:'RTR',bits:'0',c:'#93a1b0'},{n:'CTRL',bits:'0100',c:'#c08fd6'},{n:'DATA',bits:'10110010',c:'#ffbe5c'},{n:'CRC',bits:'0110111',c:'#4fe0bd'},{n:'ACK',bits:'0',c:'#4fe0bd'},{n:'EOF',bits:'111',c:'#93a1b0'}];
+   function draw(active){svg.innerHTML='';const hi=45,lo=105;let x=14;const bw=13;
+    el('text',{x:14,y:22,fill:'#93a1b0','font-size':11,'font-family':'monospace'},svg).textContent='recessive=1 (high) · dominant=0 (low)';
+    fields.forEach((f,fi)=>{const x0=x;[...f.bits].forEach(b=>{const y=b==='1'?hi:lo;
+      el('line',{x1:x,y1:y,x2:x+bw,y2:y,stroke:fi===active?'#fff':f.c,'stroke-width':3},svg);x+=bw;});
+      el('rect',{x:x0-1,y:35,width:(x-x0),height:80,rx:4,fill:'none',stroke:f.c,'stroke-width':fi===active?1.5:0.6,'stroke-dasharray':'3 3',opacity:.6},svg);
+      el('text',{x:(x0+x)/2,y:135,fill:fi===active?'#fff':f.c,'text-anchor':'middle','font-size':10,'font-family':'monospace'},svg).textContent=f.n;});}
+   draw(-1);
+   document.getElementById('can-play').onclick=()=>{let i=0;const iv=setInterval(()=>{if(i>=fields.length){clearInterval(iv);draw(-1);
+     document.getElementById('can-read').innerHTML='Frame complete. ID <b>0x1A1</b> carried 1 data byte. Every ECU heard it; each decides by ID whether to act.';return;}
+     draw(i);document.getElementById('can-read').innerHTML='Field: <b>'+fields[i].n+'</b>';i++;},620);};
+  },
+  arb:function(){
+   const svg=document.getElementById('arb-stage');if(!svg)return;
+   const A='10110100001',B='10110100011'; // differ at bit 9
+   document.getElementById('arb-play').onclick=()=>{svg.innerHTML='';
+    const y1=45,y2=110,bw=52,x0=40;let i=0,decided=false,winner='';
+    el('text',{x:8,y:y1-16,fill:'#5aa0ff','font-size':12,'font-family':'monospace'},svg).textContent='ECU-A 0x2A1';
+    el('text',{x:8,y:y2-16,fill:'#ffbe5c','font-size':12,'font-family':'monospace'},svg).textContent='ECU-B 0x2A3';
+    const iv=setInterval(()=>{if(i>=A.length){clearInterval(iv);
+      document.getElementById('arb-read').innerHTML='<b style="color:#5aa0ff">ECU-A wins</b> — at the first differing bit it drove dominant (0) while B tried recessive (1). B backs off.';return;}
+      const x=x0+i*bw;const a=A[i],b=B[i];
+      el('line',{x1:x,y1:a==='1'?y1-20:y1,x2:x+bw-6,y2:a==='1'?y1-20:y1,stroke:'#5aa0ff','stroke-width':3},svg);
+      el('line',{x1:x,y1:b==='1'?y2-20:y2,x2:x+bw-6,y2:b==='1'?y2-20:y2,stroke:'#ffbe5c','stroke-width':3},svg);
+      el('text',{x:x+bw/2-3,y:y1+22,fill:'#5aa0ff','text-anchor':'middle','font-size':11,'font-family':'monospace'},svg).textContent=a;
+      el('text',{x:x+bw/2-3,y:y2+22,fill:'#ffbe5c','text-anchor':'middle','font-size':11,'font-family':'monospace'},svg).textContent=b;
+      if(!decided&&a!==b){decided=true;el('rect',{x:x-3,y:20,width:bw,height:120,rx:5,fill:'none',stroke:'#ff6f6f','stroke-width':2},svg);
+        el('text',{x:x+bw/2,y:16,fill:'#ff6f6f','text-anchor':'middle','font-size':10},svg).textContent='decides here';}
+      i++;},460);};
+  },
+  obd:function(){
+   const svg=document.getElementById('obd-stage');if(!svg)return;let pid='0C';
+   const vals={'0C':{calc:'((A*256)+B)/4',v:'2,480 rpm',name:'Engine RPM'},'0D':{calc:'A',v:'64 km/h',name:'Vehicle speed'},'05':{calc:'A-40',v:'89 °C',name:'Coolant temp'}};
+   document.getElementById('obd-pick').addEventListener('click',e=>{const p=e.target.dataset.p;if(!p)return;pid=p;[...e.currentTarget.children].forEach(c=>c.classList.remove('on'));e.target.classList.add('on');});
+   document.getElementById('obd-send').onclick=()=>{svg.innerHTML='';
+    el('rect',{x:30,y:50,width:150,height:50,rx:9,fill:'#0e1620',stroke:'#5aa0ff'},svg);
+    el('text',{x:105,y:72,fill:'#5aa0ff','text-anchor':'middle','font-family':'monospace','font-size':12},svg).textContent='Your tool';
+    el('rect',{x:580,y:50,width:150,height:50,rx:9,fill:'#0e1620',stroke:'#4fe0bd'},svg);
+    el('text',{x:655,y:72,fill:'#4fe0bd','text-anchor':'middle','font-family':'monospace','font-size':12},svg).textContent='Engine ECU';
+    const req=el('circle',{cx:180,cy:75,r:7,fill:'#5aa0ff'},svg);
+    el('text',{x:380,y:45,fill:'#5aa0ff','text-anchor':'middle','font-size':11,'font-family':'monospace'},svg).textContent='7DF 02 01 '+pid;
+    req.animate([{transform:'translate(0,0)'},{transform:'translate(400px,0)'}],{duration:900}).onfinish=()=>{req.remove();
+      const rep=el('circle',{cx:580,cy:75,r:7,fill:'#4fe0bd'},svg);
+      el('text',{x:380,y:112,fill:'#4fe0bd','text-anchor':'middle','font-size':11,'font-family':'monospace'},svg).textContent='7E8 … '+pid+' → '+vals[pid].v;
+      rep.animate([{transform:'translate(0,0)'},{transform:'translate(-400px,0)'}],{duration:900}).onfinish=()=>rep.remove();};
+    document.getElementById('obd-read').innerHTML='<b>'+vals[pid].name+'</b>: ECU returns bytes decoded as <code>'+vals[pid].calc+'</code> = <b>'+vals[pid].v+'</b>.';};
+  },
+  inj:function(){
+   const svg=document.getElementById('inj-stage');if(!svg)return;let cap=false;
+   function base(){svg.innerHTML='';el('line',{x1:20,y1:90,x2:740,y2:90,stroke:'#223144','stroke-width':2},svg);
+    el('text',{x:20,y:30,fill:'#93a1b0','font-size':11,'font-family':'monospace'},svg).textContent='CAN bus';}
+   base();
+   document.getElementById('inj-cap').onclick=()=>{base();cap=true;
+    el('rect',{x:300,y:70,width:160,height:40,rx:7,fill:'#0e2018',stroke:'#4fe0bd'},svg);
+    el('text',{x:380,y:95,fill:'#4fe0bd','text-anchor':'middle','font-family':'monospace','font-size':12},svg).textContent='ID 0x19B #01';
+    document.getElementById('inj-read').innerHTML='Captured the unlock frame <b>0x19B #01</b>. Now inject it.';};
+   document.getElementById('inj-send').onclick=()=>{if(!cap){document.getElementById('inj-read').innerHTML='Capture a frame first.';return;}base();
+    const d=el('rect',{x:20,y:72,width:120,height:36,rx:6,fill:'#1b1011',stroke:'#ff6f6f'},svg);
+    el('text',{x:80,y:95,fill:'#ff6f6f','text-anchor':'middle','font-family':'monospace','font-size':11},svg).textContent='0x19B #01';
+    d.animate([{transform:'translate(0,0)'},{transform:'translate(560px,0)'}],{duration:1200}).onfinish=()=>{
+     document.getElementById('inj-read').innerHTML='⚡ Injected <b>0x19B #01</b> — the body ECU trusts the ID and <b>unlocks the doors</b>. 🔓 No authentication was checked.';};};
+  },
+  uds:function(){
+   const svg=document.getElementById('uds-stage');if(!svg)return;let seed=null;
+   function base(msg){svg.innerHTML='';
+    el('rect',{x:30,y:60,width:150,height:50,rx:9,fill:'#0e1620',stroke:'#5aa0ff'},svg);
+    el('text',{x:105,y:82,fill:'#5aa0ff','text-anchor':'middle','font-family':'monospace','font-size':12},svg).textContent='Tester';
+    el('rect',{x:580,y:60,width:150,height:50,rx:9,fill:'#0e1620',stroke:'#4fe0bd'},svg);
+    el('text',{x:655,y:82,fill:'#4fe0bd','text-anchor':'middle','font-family':'monospace','font-size':12},svg).textContent='ECU';
+    if(msg){el('text',{x:380,y:95,fill:'#93a1b0','text-anchor':'middle','font-size':12,'font-family':'monospace'},svg).textContent=msg;}}
+   base('');
+   document.getElementById('uds-seed').onclick=()=>{base('27 01  →  67 01 '+(seed='A3F2'));
+    document.getElementById('uds-read').innerHTML='Tester sends <b>0x27 01</b> (requestSeed). ECU replies with seed <b>0x'+seed+'</b>.';};
+   document.getElementById('uds-key').onclick=()=>{if(!seed){document.getElementById('uds-read').innerHTML='Request the seed first.';return;}
+    const key=(parseInt(seed,16)^0x1337).toString(16).toUpperCase();
+    base('27 02 '+key+'  →  67 02  ✓');
+    el('text',{x:380,y:140,fill:'#4fe0bd','text-anchor':'middle','font-size':13},svg).textContent='🔓 SecurityAccess granted';
+    document.getElementById('uds-read').innerHTML='Key = seed ⊕ secret (here 0x1337) = <b>0x'+key+'</b>. ECU accepts → memory read/write & flashing now unlocked.';};
+   document.getElementById('uds-reset').onclick=()=>{seed=null;base('');document.getElementById('uds-read').innerHTML='UDS gates flashing/memory behind a seed/key. Weak algorithms make the key guessable.';};
+  }
+ }
+};
+</script>
+<script src="../assets/core.js"></script>
+</body>
+</html>
